@@ -27,6 +27,7 @@ struct MainView: View {
                 Button("Lock", systemImage: "lock") { model.lock.lockNow() }.help("Lock the archive")
             }
         }
+        .sheet(item: $model.export) { ExportView(export: $0) }
         .alert("That did not work", isPresented: $model.actionProblem.isPresent) {} message: { Text(model.actionProblem ?? "") }
     }
 }

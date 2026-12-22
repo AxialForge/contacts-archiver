@@ -21,6 +21,7 @@ struct PeopleView: View {
             .frame(minWidth: 240, idealWidth: 290, maxWidth: 310)
             PersonPane().frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
         }
+        .toolbar { Button("Export", systemImage: "square.and.arrow.up", action: model.startExport).disabled(!model.canExport).help("Export contacts as vCard files") }
         .searchable(text: $model.query, prompt: "Names, numbers, old values")
         .task(id: model.query) { await model.search() }
         .navigationTitle(model.section.rawValue)

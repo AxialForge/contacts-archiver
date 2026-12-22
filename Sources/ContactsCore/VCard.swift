@@ -75,9 +75,12 @@ public enum VCard {
         return out
     }
 
-    /// A safe file name for this card.
-    public static func fileName(_ c: CardContent, date: String) -> String {
-        let name = c.displayName.map { "/:\\".contains($0) || $0.isNewline ? "-" : $0 }.prefix(60)
-        return String(name).trimmingCharacters(in: CharacterSet(charactersIn: ". ")) + " (\(date)).vcf"
+    /// The name, fit to be a file name.
+    static func safeName(_ c: CardContent) -> String {
+        let name = c.displayName.map { "/:\\".contains($0) || $0.isNewline || $0.unicodeScalars.contains { $0.value < 32 } ? "-" : $0 }.prefix(60)
+        let trimmed = String(name).trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        return trimmed.isEmpty ? "No name" : trimmed
     }
+
+    public static func fileName(_ c: CardContent, date: String) -> String { "\(safeName(c)) (\(date)).vcf" }
 }

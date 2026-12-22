@@ -42,6 +42,8 @@ final class AppModel {
     var restore: RestoreModel? { didSet { if let restore { latestRestore = restore } } }
     /// Kept apart from the sheet: when the app quits, macOS closes the sheet before asking whether it may.
     @ObservationIgnored private(set) var latestRestore: RestoreModel?
+    var export: ExportModel? { didSet { if let export { latestExport = export } } }
+    @ObservationIgnored private(set) var latestExport: ExportModel?
 
     @ObservationIgnored private let options = LaunchOptions.current
     @ObservationIgnored private(set) var reader: ArchiveReader?
@@ -138,8 +140,17 @@ final class AppModel {
     /// Locking drops what was read, so nothing private is left behind the lock screen.
     private func forgetContent() {
         (library, hits, query, detail, selection, actionProblem) = (Library(), nil, "", nil, nil, nil)
+        // One that is running, or has just finished, is shown again after unlocking.
+        if export?.phase == .choosing { export = nil }
         if restore?.isUnderWay != true { restore = nil } // one that has finished still has to be decided on
         if let reader { Task { await reader.forgetPhotos() } }
+    }
+
+    var canExport: Bool { phase == .ready && !lock.isLocked && !library.people.isEmpty && export == nil && latestExport?.isRunning != true }
+
+    func startExport() {
+        guard canExport else { return }
+        export = ExportModel(options: options, archive: folder, who: section == .deleted ? .deleted : .current)
     }
 
     // MARK: Restoring

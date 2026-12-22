@@ -59,6 +59,20 @@ extension CardContent {
     }
     static func fold(_ s: String) -> String { CardText.clean(s).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
 
+    /// The first card, with whatever only the others have.
+    static func combined(_ cards: [CardContent]) -> CardContent? {
+        guard var out = cards.first else { return nil }
+        var seen = Set<String>()
+        out.entries = cards.flatMap(\.entries).filter { e in e.valueKey.map { seen.insert("\(e.kind.rawValue)\u{2}\($0)").inserted } ?? false }
+        for c in cards.dropFirst() {
+            // A name goes together: half of one and half of another would be nobody's.
+            let hasName = [Text.given, .family].contains { out.key($0) != nil }
+            for t in Text.allCases where out.key(t) == nil && !(hasName && t.isPartOfName) { out.texts[t] = c.texts[t] }
+            out.photo = out.photo ?? c.photo
+        }
+        return out
+    }
+
     // MARK: Changes in words
 
     public struct Change: Equatable, Hashable, Sendable {
@@ -122,4 +136,8 @@ extension CardContent {
         out += came.map { Change(title: $0.entry.title, old: nil, new: $0.entry.display) }
         return out
     }
+}
+
+private extension CardContent.Text {
+    var isPartOfName: Bool { [.prefix, .given, .middle, .family, .suffix, .phoneticGiven, .phoneticMiddle, .phoneticFamily].contains(self) }
 }

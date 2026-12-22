@@ -22,6 +22,12 @@ struct SettingsView: View {
             }
             Section("Archive") {
                 LabeledContent("Location") { Text(model.folder.path).textSelection(.enabled) }
+                LabeledContent {
+                    Button("Export…", action: model.startExport).disabled(!model.canExport)
+                } label: {
+                    Text("Export contacts")
+                    Text("vCard files that any address book can read. Not encrypted.")
+                }
             }
         }
         .formStyle(.grouped)

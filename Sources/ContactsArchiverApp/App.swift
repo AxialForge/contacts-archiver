@@ -17,6 +17,7 @@ struct ContactsArchiverApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Open Archive", action: delegate.openWindow).keyboardShortcut("0")
                 CheckNowCommand(model: delegate.model)
+                ExportCommand(model: delegate.model)
                 LockCommand(model: delegate.model)
             }
             CommandGroup(replacing: .appSettings) { Button("Settings…") { delegate.show(.settings) }.keyboardShortcut(",") }
@@ -46,6 +47,11 @@ private struct CheckNowCommand: View {
     var body: some View {
         Button("Check Now") { Task { await model.check() } }.keyboardShortcut("r").disabled(model.isChecking || model.phase != .ready)
     }
+}
+
+private struct ExportCommand: View {
+    let model: AppModel
+    var body: some View { Button("Export Contacts…", action: model.startExport).keyboardShortcut("e").disabled(!model.canExport) }
 }
 
 private struct LockCommand: View {
@@ -142,14 +148,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func didLeaveMac() { model.lock.handle(.leftMac) }
     @objc private func didWake() { Task { await model.checkIfDue() } }
 
-    /// Lets a backup or restore stop cleanly first.
+    /// Lets a backup, restore or export stop cleanly first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let backup = model.backup, restore = model.latestRestore
-        guard backup.isRunning || restore?.isRunning == true else { return .terminateNow }
+        let backup = model.backup, restore = model.latestRestore, export = model.latestExport
+        guard backup.isRunning || restore?.isRunning == true || export?.isRunning == true else { return .terminateNow }
         backup.cancel()
         restore?.cancel()
+        export?.cancel()
         Task {
-            while backup.isRunning || restore?.isRunning == true { try? await Task.sleep(for: .milliseconds(50)) }
+            while backup.isRunning || restore?.isRunning == true || export?.isRunning == true { try? await Task.sleep(for: .milliseconds(50)) }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

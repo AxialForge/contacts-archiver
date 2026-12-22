@@ -112,6 +112,13 @@ extension Archive {
             .sorted { let c = $0.sortName.localizedStandardCompare($1.sortName); return c == .orderedSame ? $0.id < $1.id : c == .orderedAscending }
     }
 
+    /// One card per person for exporting, sorted by name. Someone in two accounts becomes one card with everything on it, as Contacts shows them.
+    func exportCards(_ which: VCardExporter.Choice.Who) throws -> [CardContent] {
+        let cards = Dictionary(grouping: try rows(), by: \.person).mapValues { $0.map(\.card) }
+        return try people().filter { which == .everyone || ($0.state == .deleted) == (which == .deleted) }
+            .compactMap { p in cards[p.id].flatMap { CardContent.combined($0.filter { $0.state == p.state }.map(\.content)) } }
+    }
+
     // MARK: One person
 
     private struct Event { let id: Int64, card: Int64, at: Int64, kind: String, version: Int64?, detail: String? }
