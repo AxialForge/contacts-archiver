@@ -50,3 +50,6 @@ Add `--export-to <folder>` to export without the folder chooser, and `--backgrou
 - Never commit real contacts, an archive, a key or a screenshot of them.
 - Tests must never open `CNContactStore`: macOS would ask for permission.
 - Once a version is released, never edit `schema1`. Add a step and raise `schemaVersion`.
+
+## Releasing
+`./release.sh` builds for Apple silicon and Intel, signs, has Apple notarize the disk image, and writes checksums. It publishes nothing.
