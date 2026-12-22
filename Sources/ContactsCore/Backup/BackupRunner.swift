@@ -34,16 +34,19 @@ public final class BackupRunner {
         clearLeftovers(set)
 
         // Photos first, so that a snapshot never refers to a file the backup lacks.
-        let wanted = try snapshot.photos().map(archive.media.url(for:))
+        let shas = try snapshot.photos()
         var todo: [(url: URL, size: Int64)] = [], missing = 0
-        for url in wanted {
-            let name = url.lastPathComponent
+        for sha in shas {
+            let url = archive.media.url(for: sha), there = Files.size(set.file(named: url.lastPathComponent))
             guard let size = Files.size(url) else {
                 // Gone from the archive. Fine if the backup still has it.
-                if Files.size(set.file(named: name)) == nil { missing += 1 }
+                if there == nil { missing += 1 }
                 continue
             }
-            if Files.size(set.file(named: name)) != size { todo.append((url, size)) }
+            if there == size { continue }
+            // Before anything in the backup is replaced, the archive's own copy has to prove itself. It may be the damaged one.
+            if there != nil, (try? archive.media.read(sha) { _ in }) == nil { continue }
+            todo.append((url, size))
         }
         let total = todo.reduce(0) { $0 + $1.size } + (Files.size(local) ?? 0)
         try checkSpace(for: total)
@@ -63,7 +66,7 @@ public final class BackupRunner {
         let sha = try Files.copy(local, to: set.snapshotsFolder.appendingPathComponent(name + ".db"), isCancelled: isCancelled)
         let made = BackupSet.Snapshot(
             name: name, createdAt: Date(timeIntervalSince1970: now.timeIntervalSince1970.rounded(.down)), contacts: try snapshot.contacts(),
-            photos: wanted.count - missing, missingPhotos: missing,
+            photos: shas.count - missing, missingPhotos: missing,
             size: Files.size(local) ?? 0, sha256: sha)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

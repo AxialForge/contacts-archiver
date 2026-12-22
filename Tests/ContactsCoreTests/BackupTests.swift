@@ -34,6 +34,28 @@ import Testing
         try bytes.write(to: url)
     }
 
+    /// Unplugging must stop a restore. It used to end as a success, with everything after that moment missing.
+    @Test func aDriveThatDisappearsStopsTheRestore() throws {
+        try backUp()
+        let set = try set, r = try Restorer(set, key: lab.key), drive = drive, target = lab.folder.appendingPathComponent("half")
+        r.progress = { done, _ in if done == 1 { try? FileManager.default.moveItem(at: drive, to: drive.appendingPathExtension("away")) } }
+        #expect(throws: ArchiveError.unreachable(set.folder.path)) { try r.restore(#require(set.snapshots().first), to: target) }
+        #expect(!FileManager.default.fileExists(atPath: target.path))
+    }
+
+    @Test func aDamagedArchiveNeverReplacesAGoodBackup() throws {
+        try backUp(at: Date() - 60)
+        let mine = lab.archive.media.url(for: try #require(try lab.archive.db.photos().first)), good = try Data(contentsOf: mine)
+        try good.prefix(500).write(to: mine)
+        #expect(try backUp().copiedFiles == 0)
+        #expect(try Restorer(set, key: lab.key).verify() == [], "the backup still has the good one")
+        // The other way round, the archive's good copy still replaces the bad one.
+        try good.write(to: mine)
+        try good.prefix(400).write(to: set.file(named: mine.lastPathComponent))
+        #expect(try backUp(at: Date() + 60).copiedFiles == 1)
+        #expect(try Restorer(set, key: lab.key).verify() == [])
+    }
+
     /// The Mac is gone: only the drive and the written-down recovery key are left.
     @Test func restoreWithOnlyTheRecoveryKey() throws {
         try backUp()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1, beta
+Fixes for backups and restores.
+
+- A restore stops if the backup drive disappears halfway. Before, it finished as if all was well, with the remaining photos missing
+- A damaged photo in the archive no longer replaces the good copy in a backup
+
 ## 0.5.0, beta
 - A reminder when no check has run for days, and a warning when a backup is late
 - An optional daily look for new versions, off by default

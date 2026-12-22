@@ -75,6 +75,8 @@ public struct BackupSet: Equatable, Sendable {
         .sorted { ($0.createdAt, $0.name) > ($1.createdAt, $1.name) }
     }
 
+    var isReachable: Bool { FileManager.default.fileExists(atPath: folder.path) }
+
     func database(of s: Snapshot) -> URL { snapshotsFolder.appendingPathComponent(s.name + ".db") }
 
     func names(in folder: URL, ending: String) -> [String] {
