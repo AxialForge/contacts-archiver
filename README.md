@@ -19,6 +19,7 @@ Contacts Archiver keeps a **permanent, encrypted history of your Mac's contacts*
 - **Checks by itself** from the menu bar: soon after Contacts changes, every 15 minutes, after sleep and at login.
 - **Is careful with deletions.** If many contacts vanish at once, that is often a sync problem. They are marked as missing until they return or you confirm.
 - **Backs up**, encrypted, to a drive, a network share or iCloud Drive, and restores with only your recovery key.
+- **Reminds you** if no check has run for days, or a backup is late.
 - **Locks** behind Touch ID or your Mac password, while checks keep running.
 
 ## What it cannot do
@@ -39,7 +40,7 @@ Contacts Archiver keeps a **permanent, encrypted history of your Mac's contacts*
 The app is signed with a Developer ID and checked by Apple's notary service, so it opens normally. That is a check for malware, not an App Store review.
 
 ## Privacy
-No account, no analytics, no ads, and no network connections. The archive is encrypted on disk. [What it reads and stores](docs/Privacy.md).
+No account, no analytics and no ads. The app makes no network connections of its own, unless you turn on the daily look for new versions. The archive is encrypted on disk. [What it reads and stores](docs/Privacy.md).
 
 ## Build it yourself
 ```bash

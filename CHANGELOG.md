@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0, beta
+- A reminder when no check has run for days, and a warning when a backup is late
+- An optional daily look for new versions, off by default
+- Links to the guide and the latest version in the Help menu
+
 ## 0.4.0, beta
 First public release.
 

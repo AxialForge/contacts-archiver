@@ -41,7 +41,7 @@ swift run make-demo demo
 DEV=1 ./build-app.sh
 open -n "build/Contacts Archiver Dev.app" --args --demo "$PWD/demo"
 ```
-Add `--export-to <folder>` to export without the folder chooser, and `--background` to start without a window, as at login. With `--demo` the app never touches the real Contacts, the Keychain or the real app's settings, and unlocking asks for nothing. `make-demo demo edit` (or `missing`, `empty`, `noaccount`, `back`) changes the made-up address book.
+Add `--export-to <folder>` to export without the folder chooser, and `--background` to start without a window, as at login. With `--demo` the app never touches the real Contacts, the Keychain or the real app's settings, and unlocking asks for nothing. `make-demo demo-big big` makes 5,000 contacts and times everything. `make-demo demo edit` (or `missing`, `empty`, `noaccount`, `back`) changes the made-up address book.
 
 ## For contributors
 - The look follows Message Archiver and Voicemail Archiver: Home with tiles and "Worth a look", a sectioned sidebar, a list beside a detail pane, settings in the window.

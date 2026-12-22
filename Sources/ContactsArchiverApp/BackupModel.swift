@@ -1,6 +1,7 @@
 import ContactsCore
 import Foundation
 import Observation
+import UserNotifications
 
 final class StopFlag: @unchecked Sendable {
     private let lock = NSLock()
@@ -41,6 +42,8 @@ struct BackupDestination: Codable, Identifiable, Equatable {
     var lastSuccess: Date?
     var lastTry: Date?
     var problem: String?
+    /// Optional, because places saved by older versions do not have it.
+    var hasWarned: Bool?
     /// When the whole backup was last read back without a problem.
     var verifiedAt: Date?
 
@@ -122,7 +125,7 @@ final class BackupModel {
         contents[id] = nil
     }
 
-    func set(_ schedule: BackupDestination.Schedule, for id: UUID) { change(id) { $0.schedule = schedule } }
+    func set(_ schedule: BackupDestination.Schedule, for id: UUID) { change(id) { ($0.schedule, $0.hasWarned) = (schedule, nil) } }
 
     private func change(_ id: UUID, _ body: (inout BackupDestination) -> Void) {
         guard let i = destinations.firstIndex(where: { $0.id == id }) else { return }
@@ -162,7 +165,8 @@ final class BackupModel {
                 runner.progress = { done, total in Task { @MainActor in self?.report(Double(done) / Double(max(total, 1))) } }
                 return try runner.run()
             }.value
-            change(id) { ($0.lastTry, $0.lastSuccess, $0.problem) = (started, started, nil) }
+            change(id) { ($0.lastTry, $0.lastSuccess, $0.problem, $0.hasWarned) = (started, started, nil, nil) }
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.warning(id)])
             verified[id] = nil
         } catch is Cancelled {} catch { change(id) { ($0.lastTry, $0.problem) = (started, Self.words(error)) } }
         await read(id)
@@ -197,6 +201,22 @@ final class BackupModel {
         guard running != nil else { return }
         running?.isStopping = true
         stop.set()
+    }
+
+    // MARK: Warning
+
+    private static func warning(_ id: UUID) -> String { "backup-late-\(id)" }
+
+    /// Once per delay, not on every tick.
+    func warnIfLate() {
+        let now = Date()
+        for d in destinations where d.isLate(now) && d.hasWarned != true {
+            change(d.id) { $0.hasWarned = true }
+            let content = UNMutableNotificationContent()
+            content.title = "No recent backup to \(d.name)"
+            content.body = d.isReachable ? d.problem ?? "Open Contacts Archiver and back up now." : "It has not been reachable. Connect it, and the backup runs by itself."
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.warning(d.id), content: content, trigger: nil))
+        }
     }
 
     // MARK: Looking

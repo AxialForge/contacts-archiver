@@ -25,6 +25,11 @@ Someone who is in two accounts, such as iCloud and Google, is one person here, w
 ## Checks
 The app checks soon after Contacts changes, every 15 minutes, after sleep and at login. You can change this in Settings, or pause it from the menu bar. Closing the window does not stop it. **Quit** does.
 
+If no check has run for 3 days, or a backup is 3 days late, you get a notification. macOS asks once whether the app may send them.
+
+## New versions
+The app does not look for new versions unless you turn that on in Settings. Then it asks GitHub once a day and tells you on Home. It never downloads or installs anything by itself.
+
 ## Exporting
 **File > Export Contacts…** writes all contacts, the deleted ones, or everyone, as one vCard file or a folder with a file for each. The files are not encrypted. Opening one on a Mac that already has these contacts can create duplicates.
 

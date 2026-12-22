@@ -39,6 +39,7 @@ final class AppModel {
     var chosenEntry: Int64?
     let lock = ArchiveLock(options: LaunchOptions.current)
     let backup = BackupModel(options: LaunchOptions.current)
+    let updates = UpdateModel(options: LaunchOptions.current)
     var restore: RestoreModel? { didSet { if let restore { latestRestore = restore } } }
     /// Kept apart from the sheet: when the app quits, macOS closes the sheet before asking whether it may.
     @ObservationIgnored private(set) var latestRestore: RestoreModel?
@@ -235,7 +236,10 @@ final class AppModel {
     func checkIfDue() async {
         if settings.schedule.isDue(after: lastAttempt, now: Date()) { await check(trigger: "timer") }
         // After the check, so a backup has the latest.
-        if phase == .ready, !isChecking { await backup.runIfDue(folder: folder) }
+        guard phase == .ready, !isChecking else { return }
+        backup.warnIfLate()
+        updates.lookIfDue()
+        await backup.runIfDue(folder: folder)
     }
 
     func check(trigger: String = "manual") async {
@@ -255,6 +259,22 @@ final class AppModel {
             if error as? ArchiveError != .alreadyRunning { problem = "\(error)" }
         }
         await refresh()
+        if lastAttempt?.succeeded == true { await bookReminder() }
+    }
+
+    // MARK: The reminder
+
+    private var lastGoodCheck: Date? { status?.lastGoodCheck.map(Date.init(ms:)) }
+
+    func bookReminder() async {
+        guard settings.reminderDays > 0, let lastGoodCheck else { return Reminder.cancel() }
+        // macOS asks only once. Do it while the user is looking, not from the background.
+        if isWindowOpen, !isDemo { await Reminder.askPermission() }
+        await Reminder.book(lastCheck: lastGoodCheck, days: settings.reminderDays)
+    }
+
+    func remindTomorrow() async {
+        if let lastGoodCheck { await Reminder.remindTomorrow(lastCheck: lastGoodCheck) }
     }
 
     // MARK: Words for the menu bar

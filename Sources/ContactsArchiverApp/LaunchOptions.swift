@@ -9,6 +9,8 @@ struct LaunchOptions: Sendable {
     let startsInBackground: Bool
     /// Where the demo exports to, without asking.
     let exportFolder: URL?
+    /// A file the demo reads instead of asking GitHub.
+    let releaseInfo: String?
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
     init(arguments: [String]) {
@@ -17,6 +19,8 @@ struct LaunchOptions: Sendable {
         demo = i.flatMap { $0 + 1 < arguments.count ? URL(fileURLWithPath: arguments[$0 + 1]) : nil }
         let e = arguments.firstIndex(of: "--export-to")
         exportFolder = demo == nil ? nil : e.flatMap { $0 + 1 < arguments.count ? URL(fileURLWithPath: arguments[$0 + 1]) : nil }
+        let r = arguments.firstIndex(of: "--release-info")
+        releaseInfo = demo == nil ? nil : r.flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
         // A mistyped demo must not quietly open the real archive.
         if i != nil, demo == nil { fatalError("--demo needs a folder") }
     }

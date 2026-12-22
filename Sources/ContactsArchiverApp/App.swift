@@ -1,6 +1,7 @@
 import AppKit
 import ContactsCore
 import SwiftUI
+import UserNotifications
 
 @main
 struct ContactsArchiverApp: App {
@@ -22,6 +23,8 @@ struct ContactsArchiverApp: App {
             }
             CommandGroup(replacing: .appSettings) { Button("Settings…") { delegate.show(.settings) }.keyboardShortcut(",") }
             CommandGroup(replacing: .help) {
+                Link("Contacts Archiver Guide", destination: URL(string: "https://github.com/AxialForge/contacts-archiver/blob/main/docs/Guide.md")!)
+                Link("Look for a New Version", destination: URL(string: "https://github.com/AxialForge/contacts-archiver/releases/latest")!)
                 Button("Licenses") { if let file = Bundle.main.url(forResource: "Licenses", withExtension: "txt") { NSWorkspace.shared.open(file) } }
             }
             CommandGroup(before: .sidebar) {
@@ -63,13 +66,15 @@ private struct LockCommand: View {
 
 /// Keeps the app running in the menu bar. The window is made here, not by SwiftUI, so that starting at login does not open it.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, @preconcurrency UNUserNotificationCenterDelegate {
     let model = AppModel()
     private var window: NSWindow?
     private var timer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.settings.theme.apply()
+        UNUserNotificationCenter.current().delegate = self
+        Reminder.register()
         let workspace = NSWorkspace.shared.notificationCenter, leaving = #selector(didLeaveMac)
         workspace.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] { workspace.addObserver(self, selector: leaving, name: name, object: nil) }
@@ -92,6 +97,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             // Without an archive there is nothing to do in the background.
             if isQuiet, model.phase == .setup { openWindow() }
             await model.checkIfDue()
+        }
+    }
+
+    // MARK: Notifications
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await model.start()
+        switch response.actionIdentifier {
+        case Reminder.run: await model.check(trigger: "reminder")
+        case Reminder.snooze: await model.remindTomorrow()
+        case UNNotificationDefaultActionIdentifier: openWindow()
+        default: break
         }
     }
 

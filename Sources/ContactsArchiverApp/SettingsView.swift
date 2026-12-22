@@ -19,6 +19,7 @@ struct SettingsView: View {
                     Text("Also soon after Contacts changes. Overdue checks run at login and after sleep.")
                 }
                 StartAtLoginRow()
+                ReminderRow()
             }
             Section("Archive") {
                 LabeledContent("Location") { Text(model.folder.path).textSelection(.enabled) }
@@ -29,6 +30,7 @@ struct SettingsView: View {
                     Text("vCard files that any address book can read. Not encrypted.")
                 }
             }
+            UpdateSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Settings").navigationSubtitle("")
@@ -123,5 +125,65 @@ private struct StartAtLoginRow: View {
         guard isReal else { return nil }
         do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() } catch { return error.localizedDescription }
         return SMAppService.mainApp.status == .requiresApproval ? "Allow Contacts Archiver in System Settings > General > Login Items." : nil
+    }
+}
+
+private struct UpdateSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var updates = model.updates
+        Section {
+            Toggle(isOn: $updates.isOn) {
+                Text("Look for new versions")
+                Text("Asks GitHub once a day. This is the only time the app goes online by itself.")
+            }
+            if updates.isOn {
+                LabeledContent("This is version \(UpdateModel.current)") {
+                    if let new = updates.found { Link("Version \(new.version) is available", destination: new.page) }
+                    else if let problem = updates.problem { Text(problem) } else if updates.isLooking { ProgressView().controlSize(.small) } else { Text("No newer version found") }
+                }
+            }
+        } header: { Text("Updates") } footer: {
+            Text("GitHub sees your internet address, as with any website. Nothing about you or your archive is sent. Nothing is downloaded or installed by itself.").formFooter()
+        }
+    }
+}
+
+private struct ReminderRow: View {
+    @Environment(AppModel.self) private var model
+    @State private var booked: Date?
+    @State private var isDenied = false
+
+    var body: some View {
+        @Bindable var settings = model.settings
+        Picker(selection: $settings.reminderDays) {
+            Text("1 day").tag(1)
+            Text("3 days").tag(3)
+            Text("7 days").tag(7)
+            Text("Never").tag(0)
+        } label: {
+            Text("Remind me when no check has run for")
+            Text(detail)
+        }
+        // Only a change books it again: just looking must not undo "Remind me tomorrow".
+        .onChange(of: settings.reminderDays) {
+            Task {
+                await model.bookReminder()
+                await read()
+            }
+        }
+        .task(id: model.status?.lastGoodCheck) { await read() }
+    }
+
+    private func read() async {
+        isDenied = await Reminder.isDenied()
+        booked = await Reminder.booked()
+    }
+
+    private var detail: String {
+        if isDenied { return "Notifications are off for Contacts Archiver. Turn them on in System Settings > Notifications." }
+        if model.settings.reminderDays > 0, let booked { return "Set for \(booked.formatted(date: .abbreviated, time: .shortened)). Every check moves it forward." }
+        return "Works with or without a schedule. The reminder has a Run now button."
     }
 }

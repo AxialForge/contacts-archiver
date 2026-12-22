@@ -77,9 +77,13 @@ private struct HomeAttention: View {
 
     var body: some View {
         let missing = model.missing.count, note = missing == 0 ? model.status?.lastNote : nil
-        if missing > 0 || note != nil || model.backup.advice != nil {
+        if missing > 0 || note != nil || model.backup.advice != nil || model.updates.found != nil {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Worth a look").font(.headline)
+                if let new = model.updates.found {
+                    Notice(title: "Version \(new.version) is available", symbol: "arrow.down.circle",
+                           detail: "You have \(UpdateModel.current). The page says what changed.", button: "See What's New") { NSWorkspace.shared.open(new.page) }
+                }
                 if missing > 0 {
                     Notice(title: "\(Format.count(missing, "contact is", "contacts are")) missing from Contacts", symbol: "person.crop.circle.badge.questionmark",
                            detail: "So many at once is often a sync problem. They are kept, and not marked as deleted.", button: "Review") { model.section = .contacts }
@@ -165,6 +169,7 @@ private extension Archive.Run {
         case "manual", "first": "You"
         case "timer": "Schedule"
         case "change": "Change in Contacts"
+        case "reminder": "Reminder"
         case "demo": "Demo"
         default: trigger.capitalized
         }

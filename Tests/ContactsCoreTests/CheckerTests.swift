@@ -28,6 +28,10 @@ import Testing
         try lab.check()
         #expect(try lab.lines("Ben") == ["New contact"])
         #expect(try lab.archive.recent().map(\.name) == ["Ben"])
+        lab.contacts.edit("a") { $0.texts[.family] = "New" }
+        try lab.check()
+        let anna = try #require(try lab.person("Anna New")), ben = try #require(try lab.person("Ben"))
+        #expect(try lab.archive.lastChanges() == [anna.id: lab.clock, ben.id: lab.clock - 3_600_000])
     }
 
     @Test func anEmptyFirstCheckDoesNotStartHistory() throws {

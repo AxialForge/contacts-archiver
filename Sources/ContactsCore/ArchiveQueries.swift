@@ -214,6 +214,11 @@ extension Archive {
         }
     }
 
+    /// When each person last changed, for those that did.
+    public func lastChanges() throws -> [Int64: Int64] {
+        Dictionary(uniqueKeysWithValues: try db.rows("SELECT c.person_id, MAX(e.at) FROM event e JOIN card c ON c.id = e.card_id WHERE e.kind NOT IN ('first', 'completed') GROUP BY c.person_id") { ($0.int(0), $0.int(1)) })
+    }
+
     /// What happened since the first check, newest first.
     public func recent(limit: Int = 200) throws -> [Recent] {
         let events = try events("WHERE e.kind NOT IN ('first', 'completed') ORDER BY e.at DESC, e.id DESC LIMIT ?", [.int(Int64(limit))])

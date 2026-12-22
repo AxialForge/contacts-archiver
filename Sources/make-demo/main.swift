@@ -13,6 +13,44 @@ let mobile = "_$!<Mobile>!$_", work = "_$!<Work>!$_", home = "_$!<Home>!$_"
 
 func save(_ d: DemoContacts, _ url: URL = file) throws { try JSONEncoder().encode(d).write(to: url) }
 
+// make-demo <folder> big      Makes 5,000 contacts with 4,000 changes and says how long everything takes. Use a release build.
+if args.count > 2, args[2] == "big" {
+    guard !FileManager.default.fileExists(atPath: folder.path) else { print("\(folder.path) already exists"); exit(1) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let made = try Archive.create(at: folder.appendingPathComponent("archive")) { _ in FileKeyStore(folder.appendingPathComponent("demo.key")) }
+    var book = DemoContacts(Snapshot(accounts: [.init(id: "icloud", name: "iCloud"), .init(id: "google", name: "Google")], cards: []))
+    for n in 0..<5000 {
+        let c = Card(texts: [.given: "Given\(n % 700)", .family: "Family\(n)", .organization: n % 3 == 0 ? "Company \(n % 90)" : ""], entries: [
+            Entry(.phone, mobile, String(format: "(216) 555-%04d", n)), Entry(.email, home, "person\(n)@example.com"),
+            Entry(.address, home, parts: [.street: "\(n) Main Street", .city: "Springfield", .state: "OH", .postalCode: "45501"])])
+        book.snapshot.cards.append(.init(id: "i\(n)", account: "icloud", group: "p\(n)", content: c))
+        if n % 5 == 0 { book.snapshot.cards.append(.init(id: "g\(n)", account: "google", group: "p\(n)", content: c)) }
+    }
+    func time<T>(_ what: String, _ body: () throws -> T) rethrows -> T {
+        let start = Date(), value = try body()
+        print("\(what): \(Int(Date().timeIntervalSince(start) * 1000)) ms")
+        return value
+    }
+    let checker = { (days: Double) in
+        let c = Checker(archive: made.archive, source: book)
+        c.now = { Int64((Date().timeIntervalSince1970 - days * 86_400) * 1000) }
+        try c.run(trigger: "demo")
+    }
+    try time("first check") { try checker(400) }
+    for round in 0..<40 {
+        for k in 0..<100 { book.snapshot.cards[(round * 137 + k * 53) % 6000].content.entries[0].value = String(format: "(330) 555-%04d", (round * 100 + k) % 10000) }
+        try checker(399 - Double(round))
+    }
+    try save(book)
+    try time("check with nothing new") { try checker(1) }
+    let people = try time("list of people") { try made.archive.people() }
+    try time("recent changes") { try made.archive.recent() }
+    try time("status") { try made.archive.status() }
+    try time("one person") { try made.archive.detail(of: people[2500].id) }
+    try time("search an old number") { try made.archive.search("216 555-2500") }
+    try time("search one letter") { try made.archive.search("a") }
+    exit(0)
+}
 if args.count > 2 {
     var d = try DemoContacts(file: args[2] == "back" ? full : file)
     switch args[2] {

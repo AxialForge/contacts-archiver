@@ -126,7 +126,7 @@ struct RecentView: View {
             .frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: chosen) { if let r = recent.first(where: { $0.id == chosen }) { (model.selection, model.chosenEntry) = (r.person, r.id) } }
-        .navigationTitle("Recent Changes").navigationSubtitle(Format.count(recent.count, "change", "changes"))
+        .navigationTitle("Recent Changes").navigationSubtitle(Format.count(recent.count, "latest change", "latest changes"))
     }
 }
 

@@ -2,7 +2,7 @@
 
 Contacts Archiver has no account, no analytics and no ads. The authors never see your data.
 
-**Network:** the app makes no connections. If you choose iCloud Drive or a network share for backups, macOS sends the encrypted files there.
+**Network:** the app makes no connections of its own, with one exception that is off until you turn it on. **Look for new versions** asks GitHub once a day for the latest version number. GitHub sees your internet address and that the request comes from this app, as with any website. Nothing about you, your Mac or your archive is sent. If you choose iCloud Drive or a network share for backups, macOS sends the encrypted files there.
 
 ## What it reads
 Contacts, if you allow it: names, companies, numbers, emails, addresses, dates, related names, links and photos, from every account on this Mac. It never changes them. Notes and contact groups are not read.
