@@ -13,6 +13,8 @@ APP="build/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/ContactsArchiverApp" "$APP/Contents/MacOS/ContactsArchiver"
+# The debug symbols name every source file with its full path, which has the builder's user name in it.
+strip -S "$APP/Contents/MacOS/ContactsArchiver"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 { echo "Contacts Archiver\n"; cat LICENSE; echo "\n\nSQLCipher\n"; cat Sources/CSQLCipher/LICENSE.md; } > "$APP/Contents/Resources/Licenses.txt"
 cat > "$APP/Contents/Info.plist" <<PLIST
