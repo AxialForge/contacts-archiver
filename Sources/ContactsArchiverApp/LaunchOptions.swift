@@ -1,0 +1,34 @@
+import ContactsCore
+import Foundation
+
+/// `--demo <folder>` runs the app on made-up contacts from `make-demo`. It then never touches the real
+/// Contacts, the Keychain, or the settings of the real app.
+struct LaunchOptions: Sendable {
+    let demo: URL?
+    static let current = LaunchOptions(arguments: CommandLine.arguments)
+
+    init(arguments: [String]) {
+        let i = arguments.firstIndex(of: "--demo")
+        demo = i.flatMap { $0 + 1 < arguments.count ? URL(fileURLWithPath: arguments[$0 + 1]) : nil }
+        // A mistyped demo must not quietly open the real archive.
+        if i != nil, demo == nil { fatalError("--demo needs a folder") }
+    }
+
+    var defaults: UserDefaults { demo == nil ? .standard : UserDefaults(suiteName: "io.github.axialforge.contacts-archiver.demo") ?? .standard }
+
+    var archiveFolder: URL {
+        demo?.appendingPathComponent("archive") ?? URL.applicationSupportDirectory.appendingPathComponent("Contacts Archiver/Contacts Archive")
+    }
+
+    func keyStore(_ id: String) -> KeyStore {
+        if let demo { return FileKeyStore(demo.appendingPathComponent("demo.key")) }
+        return KeychainKeyStore(archiveID: id)
+    }
+
+    func source() throws -> ContactsSource {
+        if let demo { return try DemoContacts(file: demo.appendingPathComponent("contacts.json")) }
+        return AppleContacts()
+    }
+
+    var isAllowed: Bool { demo != nil || AppleContacts.isAllowed }
+}

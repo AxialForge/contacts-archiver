@@ -1,0 +1,18 @@
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+.DS_Store
+build/
+# Private data never belongs in this repo. Tests make their own.
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.vcf
+*.abcddb
+*.abbu
+Contacts Archive/
+demo/
+# Working papers, kept out of any public repo
+HANDOVER.md
