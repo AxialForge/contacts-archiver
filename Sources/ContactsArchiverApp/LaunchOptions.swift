@@ -16,8 +16,16 @@ struct LaunchOptions: Sendable {
 
     var defaults: UserDefaults { demo == nil ? .standard : UserDefaults(suiteName: "io.github.axialforge.contacts-archiver.demo") ?? .standard }
 
+    /// Each demo folder has settings of its own.
+    func key(_ name: String) -> String { demo.map { "\(name) \($0.path)" } ?? name }
+
+    /// Set once a restored archive is in use. Otherwise it is in the usual place.
+    var hasRememberedFolder: Bool { defaults.string(forKey: key("archiveFolder")) != nil }
+    func remember(folder: URL) { defaults.set(folder.path, forKey: key("archiveFolder")) }
+
     var archiveFolder: URL {
-        demo?.appendingPathComponent("archive") ?? URL.applicationSupportDirectory.appendingPathComponent("Contacts Archiver/Contacts Archive")
+        if let path = defaults.string(forKey: key("archiveFolder")) { return URL(fileURLWithPath: path) }
+        return demo?.appendingPathComponent("archive") ?? URL.applicationSupportDirectory.appendingPathComponent("Contacts Archiver/Contacts Archive")
     }
 
     func keyStore(_ id: String) -> KeyStore {

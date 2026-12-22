@@ -24,12 +24,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>ContactsArchiver</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 AxialForge</string>
   <key>LSMinimumSystemVersion</key><string>14.4</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSContactsUsageDescription</key><string>Keeps an encrypted history of your contacts on this Mac. Contacts is never changed, and nothing is sent anywhere.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Only for the encrypted backup of your archive, in the place you choose.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Only for the encrypted backup of your archive, in the place you choose.</string>
+  <key>NSFileProviderDomainUsageDescription</key><string>Only for the encrypted backup of your archive, in the place you choose.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Only for the encrypted backup of your archive, in the place you choose.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Only for the encrypted backup of your archive, in the place you choose.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Only for the encrypted backup of your archive, in the place you choose.</string>
 </dict></plist>
 PLIST
 # Always the same identity: macOS ties the Contacts permission and the Keychain item to it.

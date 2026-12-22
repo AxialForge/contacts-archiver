@@ -31,6 +31,7 @@ struct SetupView: View {
             }
             .padding(.vertical, 8)
             HStack {
+                Button("Restore from a backup instead…") { model.startRestore() }.buttonStyle(.link).disabled(Self.mustMove)
                 Spacer()
                 Button("Start the archive") { Task { await model.createArchive() } }.buttonStyle(.borderedProminent).controlSize(.large).disabled(!isAllowed || Self.mustMove)
             }

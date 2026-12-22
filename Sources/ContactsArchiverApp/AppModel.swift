@@ -8,13 +8,14 @@ import UniformTypeIdentifiers
 final class AppModel {
     enum Phase: Equatable { case starting, setup, recovery(String), needsKey, failed(String), ready }
     enum Section: String, CaseIterable, Identifiable {
-        case contacts = "Contacts", deleted = "Deleted", recent = "Recent changes"
+        case contacts = "Contacts", deleted = "Deleted", recent = "Recent changes", backup = "Backup"
         var id: Self { self }
         var symbol: String {
             switch self {
             case .contacts: "person.crop.circle"
             case .deleted: "person.crop.circle.badge.xmark"
             case .recent: "clock.arrow.circlepath"
+            case .backup: "externaldrive.badge.timemachine"
             }
         }
     }
@@ -33,13 +34,18 @@ final class AppModel {
     /// The point in the timeline to show. Nil: the newest.
     var chosenEntry: Int64?
     let lock = ArchiveLock(options: LaunchOptions.current)
+    let backup = BackupModel(options: LaunchOptions.current)
+    var restore: RestoreModel? { didSet { if let restore { latestRestore = restore } } }
+    /// Kept apart from the sheet: when the app quits, macOS closes the sheet before asking whether it may.
+    @ObservationIgnored private(set) var latestRestore: RestoreModel?
 
     @ObservationIgnored private let options = LaunchOptions.current
     @ObservationIgnored private(set) var reader: ArchiveReader?
     @ObservationIgnored private var lastAttempt: CheckSchedule.Attempt?
     @ObservationIgnored private var changeWait: Task<Void, Never>?
     @ObservationIgnored private let schedule = CheckSchedule(interval: 15 * 60)
-    var folder: URL { options.archiveFolder }
+    private(set) var folder = LaunchOptions.current.archiveFolder
+    var archiveID: String? { reader?.archiveID }
     var isDemo: Bool { options.demo != nil }
 
     init() {
@@ -57,7 +63,9 @@ final class AppModel {
 
     func start() async {
         guard phase == .starting else { return }
-        if Archive.exists(at: folder) { await open() } else { phase = .setup }
+        if Archive.exists(at: folder) { await open() }
+        else if options.hasRememberedFolder { phase = .failed("There is no archive in \(folder.path).") }
+        else { phase = .setup }
         await checkIfDue()
     }
 
@@ -71,6 +79,8 @@ final class AppModel {
     }
 
     func createArchive() async {
+        // Restored from a backup a moment ago, but not switched to.
+        if Archive.exists(at: folder) { return await open() }
         if options.demo == nil, !AppleContacts.isAllowed { return }
         do { phase = .recovery(try Archive.create(at: folder, keyStore: options.keyStore).key.recoveryKey) } catch { phase = .failed("\(error)") }
     }
@@ -104,7 +114,32 @@ final class AppModel {
     /// Locking drops what was read, so nothing private is left behind the lock screen.
     private func forgetContent() {
         (library, hits, query, detail, selection, actionProblem) = (Library(), nil, "", nil, nil, nil)
+        if restore?.isUnderWay != true { restore = nil } // one that has finished still has to be decided on
         if let reader { Task { await reader.forgetPhotos() } }
+    }
+
+    // MARK: Restoring
+
+    func startRestore(from set: URL? = nil) { restore = RestoreModel(options: options, near: folder, source: set) }
+
+    /// Makes a restored archive the one this app uses. The old one stays where it is.
+    func use(_ restored: URL, typedKey: MasterKey?) async -> String? {
+        guard !isChecking, !backup.isRunning else { return "Wait until the check or backup that is running has finished." }
+        do {
+            // On a new Mac the key is not in the Keychain yet.
+            if let typedKey {
+                let id = try Archive.open(at: restored, key: typedKey).id
+                if try options.keyStore(id).load() == nil { try options.keyStore(id).save(typedKey) }
+            }
+        } catch { return "\(error)" }
+        forgetContent()
+        (reader, status, lastAttempt, problem) = (nil, nil, nil, nil)
+        folder = restored
+        options.remember(folder: restored)
+        phase = .starting
+        if typedKey != nil { lock.openWithoutAsking() } // the recovery key is stronger proof than a fingerprint
+        await open()
+        return nil
     }
 
     // MARK: Reading
@@ -153,12 +188,16 @@ final class AppModel {
     /// At launch, on wake and by the timer.
     func checkIfDue() async {
         if schedule.isDue(after: lastAttempt, now: Date()) { await check(trigger: "timer") }
+        // After the check, so a backup has the latest.
+        if phase == .ready, !isChecking { await backup.runIfDue(folder: folder) }
     }
 
     func check(trigger: String = "manual") async {
         guard !isChecking, phase == .ready else { return }
         isChecking = true
         defer { isChecking = false }
+        // After restoring on a new Mac, setup never got to ask.
+        if !isDemo, AppleContacts.isUndecided { _ = await AppleContacts.askPermission() }
         let folder = folder, options = options, startedAt = Date()
         do {
             _ = try await Task.detached(priority: .utility) {

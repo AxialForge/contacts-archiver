@@ -31,7 +31,7 @@ struct SettingsView: View {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.folder]) }
                 } label: {
                     Text("Location")
-                    Text("Encrypted. This version makes no backups of its own.")
+                    Text("Encrypted. Backups are made in the main window, under Backup.")
                 }
             }
         }

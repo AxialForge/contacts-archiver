@@ -26,6 +26,13 @@ public struct MediaStore {
         } catch { throw ArchiveError.cannotWrite(root.path) }
     }
 
+    /// Only for reading. Makes no folders.
+    init(checking root: URL, key: MasterKey) throws {
+        self.root = root
+        contentKey = key.derive("media")
+        nameKey = key.derive("media-name")
+    }
+
     public struct Stored: Equatable, Sendable {
         public let sha256: String
         public let size: Int64

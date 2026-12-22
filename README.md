@@ -5,7 +5,8 @@ A Mac app that keeps an encrypted history of your contacts: every version of eve
 - Deleted contacts stay, with the date the deletion was noticed
 - Search finds people by old numbers, emails and names too
 - Copy an old value, or save an old card as a vCard file
-- It never changes Contacts, and never goes online
+- Encrypted backups to a drive, a network share or iCloud Drive, and restore on this Mac or another
+- It never changes Contacts, and never goes online itself. If you choose iCloud Drive for backups, macOS uploads the encrypted files.
 
 **Good to know**
 - History starts at the first check. Earlier changes cannot be found.

@@ -12,6 +12,10 @@ enum Palette {
 extension Date { init(ms: Int64) { self.init(timeIntervalSince1970: Double(ms) / 1000) } }
 
 enum Format {
+    static func date(_ d: Date) -> String { date(Int64(d.timeIntervalSince1970 * 1000)) }
+    static func moment(_ d: Date) -> String { moment(Int64(d.timeIntervalSince1970 * 1000)) }
+    static func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }
+
     /// "Mar 3" this year, with the year otherwise.
     static func date(_ ms: Int64) -> String {
         let d = Date(ms: ms), isThisYear = Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year)
@@ -23,6 +27,11 @@ enum Format {
         if Calendar.current.isDateInYesterday(d) { return "Yesterday, \(time)" }
         return "\(date(ms)), \(time)"
     }
+}
+
+extension View {
+    /// Notes under a form section. macOS would put them on the right.
+    func formFooter() -> some View { foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
 struct Badge: View {

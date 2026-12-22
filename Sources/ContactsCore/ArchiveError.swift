@@ -13,6 +13,11 @@ public enum ArchiveError: Error, CustomStringConvertible, Equatable {
     case newerArchive(Int64)
     case cannotWrite(String)
     case damagedMedia(String)
+    case notABackup(String)
+    case unreachable(String)
+    case cannotRead(String)
+    case damagedCopy(String)
+    case noSpace(needed: Int64)
 
     public var description: String {
         switch self {
@@ -26,8 +31,13 @@ public enum ArchiveError: Error, CustomStringConvertible, Equatable {
         case .alreadyRunning: "Another check is already writing to this archive."
         case .archiveExists(let p): "There is already an archive in \(p)."
         case .newerArchive(let v): "This archive was made by a newer version of the app (format \(v))."
-        case .cannotWrite(let p): "Cannot write to \(p). The disk may be full or read-only."
+        case .cannotWrite(let p): "Cannot write to \(p). The disk may be full or read-only, or macOS does not allow this app to use that place."
         case .damagedMedia(let n): "Stored photo \(n) is damaged or missing."
+        case .notABackup(let p): "There is no Contacts Archiver backup in \(p)."
+        case .unreachable(let p): "\(p) cannot be reached right now."
+        case .cannotRead(let p): "Cannot read \(p). If macOS asked whether Contacts Archiver may use that place, allow it in System Settings > Privacy & Security > Files & Folders."
+        case .damagedCopy(let n): "\(n) did not copy correctly. Try again. If it keeps happening, check that drive."
+        case .noSpace(let n): "There is not enough free space. About \(n / 1_000_000 + 1) MB is needed."
         }
     }
 }

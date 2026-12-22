@@ -7,6 +7,7 @@ public final class Archive {
     public let id: String
     public let db: Database
     public let media: MediaStore
+    let databaseKey: Data
 
     static let schemaVersion: Int64 = 1
     private static let info = "archive.json"
@@ -53,7 +54,8 @@ public final class Archive {
         self.folder = folder
         self.id = id
         let path = folder.appendingPathComponent("archive.db").path
-        db = try Database(path: path, key: key.databaseKey)
+        databaseKey = key.databaseKey
+        db = try Database(path: path, key: databaseKey)
         do { _ = try db.integer("SELECT COUNT(*) FROM sqlite_master") } catch let e as DatabaseError where e.code == 26 { // NOTADB
             throw ArchiveError.wrongKey
         }

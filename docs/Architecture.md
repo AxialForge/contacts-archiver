@@ -19,6 +19,15 @@ Contacts come in through the `ContactsSource` protocol. `AppleContacts` is the r
 8. **A crash loses nothing.** Each check is one transaction, and photos are on disk before it.
 9. **History cannot be deleted or changed.** Database triggers refuse it.
 
+## Backups
+A backup folder holds dated copies of the encrypted database (`snapshots/`) and the archive's encrypted photos as they are (`media/`). `BackupSet.swift` documents the layout. Each rule has a test:
+- A restore point counts only when it is complete: its description is written last.
+- Every copied file is read back and compared before it gets its name.
+- Restoring needs only the backup and the recovery key. It makes a new folder and never touches an existing archive.
+- One damaged photo costs only that photo. A damaged restore point is refused, and older ones still work.
+- Verify reads everything. A damaged photo is set aside, so the next backup copies it again.
+- 7 daily, 4 weekly and 12 monthly restore points are kept. Photos are never removed.
+
 The words in the timeline are made by comparing versions, not stored.
 
 `CNContactStoreDidChange` only makes a check happen sooner. `CNChangeHistoryFetchRequest` is not used: Apple does not offer it to Swift, and comparing the full set is needed anyway.

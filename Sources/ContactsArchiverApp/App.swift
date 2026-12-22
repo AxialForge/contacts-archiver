@@ -71,6 +71,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func didLeaveMac() { model.lock.handle(.leftMac) }
     @objc private func didWake() { Task { await model.checkIfDue() } }
 
+    /// Lets a backup or restore stop cleanly first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let backup = model.backup, restore = model.latestRestore
+        guard backup.isRunning || restore?.isRunning == true else { return .terminateNow }
+        backup.cancel()
+        restore?.cancel()
+        Task {
+            while backup.isRunning || restore?.isRunning == true { try? await Task.sleep(for: .milliseconds(50)) }
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     /// Checks go on while the window is closed.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
@@ -92,10 +105,22 @@ struct RootView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onDisappear { model.lock.handle(.windowClosed) }
+        // Also reachable from setup, on a new Mac.
+        .sheet(item: Bindable(model).restore) { RestoreView(restore: $0) }
     }
 }
 
 struct MainView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.section == .backup {
+            NavigationSplitView { SidebarView().navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260) } detail: { BackupView() }
+        } else { ContactsView() }
+    }
+}
+
+private struct ContactsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -160,6 +185,7 @@ private struct CheckStatusView: View {
             Text("Last good check").fontWeight(.semibold)
             Text(model.status?.lastGoodCheck.map(Format.moment) ?? "None yet")
             if let start = model.status?.historyStart { Text("History starts \(Format.date(start))").foregroundStyle(.secondary) }
+            if let advice = model.backup.advice { Text(advice).foregroundStyle(Palette.warningText).lineLimit(3) }
             if let text = model.problem ?? model.status?.lastNote { Text(text).foregroundStyle(Palette.warningText).lineLimit(8).help(text).padding(.top, 4) }
         }
         .font(.callout).padding(.horizontal, 16).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading)
