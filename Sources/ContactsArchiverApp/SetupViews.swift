@@ -10,7 +10,7 @@ struct SetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Keep the history of your contacts").font(.system(size: 26, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text("Set up your archive").font(.system(size: 26, weight: .bold)).accessibilityAddTraits(.isHeader)
             Text("Contacts Archiver reads Contacts and never changes it. It keeps an encrypted archive on this Mac and sends nothing anywhere.").foregroundStyle(.secondary)
             if Self.mustMove {
                 Label("Move Contacts Archiver to your Applications folder first, then open it from there.", systemImage: "exclamationmark.triangle")
@@ -52,7 +52,7 @@ private struct GoodToKnow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("History starts at the first check. What changed before that cannot be found.", systemImage: "flag")
-            Label("The app has to be running to notice changes. It looks every 15 minutes.", systemImage: "clock")
+            Label("It starts at login and looks every 15 minutes from the menu bar.", systemImage: "clock")
             Label("Notes on cards are left out. Apple only allows reading them with a special permission.", systemImage: "note.text")
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))

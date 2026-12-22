@@ -7,17 +7,37 @@ struct ContactsArchiverApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Contacts Archiver", id: "main") {
-            RootView().environment(delegate.model).frame(minWidth: 980, minHeight: 560).background(WindowSetup())
+        MenuBarExtra {
+            MenuPanel(openArchive: delegate.openWindow).environment(delegate.model)
+        } label: {
+            MenuBarLabel(model: delegate.model)
         }
-        .defaultSize(width: 1180, height: 760)
+        .menuBarExtraStyle(.window)
         .commands {
             CommandGroup(replacing: .newItem) {
+                Button("Open Archive", action: delegate.openWindow).keyboardShortcut("0")
                 CheckNowCommand(model: delegate.model)
                 LockCommand(model: delegate.model)
             }
+            CommandGroup(replacing: .appSettings) { Button("Settings…") { delegate.show(.settings) }.keyboardShortcut(",") }
+            CommandGroup(replacing: .help) {
+                Button("Licenses") { if let file = Bundle.main.url(forResource: "Licenses", withExtension: "txt") { NSWorkspace.shared.open(file) } }
+            }
+            CommandGroup(before: .sidebar) {
+                ForEach(Array(AppModel.Section.allCases.dropLast().enumerated()), id: \.element) { n, section in
+                    Button(section.rawValue) { delegate.show(section) }.keyboardShortcut(KeyEquivalent(Character("\(n + 1)")))
+                }
+                Divider()
+            }
         }
-        Settings { SettingsView().environment(delegate.model) }
+    }
+}
+
+private struct MenuBarLabel: View {
+    let model: AppModel
+    var body: some View {
+        Image(systemName: model.needsAttention ? "exclamationmark.triangle" : model.settings.isPaused ? "pause.circle" : "person.crop.rectangle.stack")
+            .accessibilityLabel(model.needsAttention ? "Contacts Archiver, needs attention" : model.settings.isPaused ? "Contacts Archiver, paused" : "Contacts Archiver")
     }
 }
 
@@ -35,24 +55,15 @@ private struct LockCommand: View {
     }
 }
 
-/// macOS would otherwise save a picture of the contacts for the next launch.
-private struct WindowSetup: NSViewRepresentable {
-    final class Finder: NSView {
-        override func viewDidMoveToWindow() {
-            window?.isRestorable = false
-            window?.acceptsMouseMovedEvents = true // moving over the window counts as using it
-        }
-    }
-    func makeNSView(context: Context) -> Finder { Finder() }
-    func updateNSView(_ view: Finder, context: Context) {}
-}
-
+/// Keeps the app running in the menu bar. The window is made here, not by SwiftUI, so that starting at login does not open it.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = AppModel()
+    private var window: NSWindow?
     private var timer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.settings.theme.apply()
         let workspace = NSWorkspace.shared.notificationCenter, leaving = #selector(didLeaveMac)
         workspace.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] { workspace.addObserver(self, selector: leaving, name: name, object: nil) }
@@ -65,7 +76,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer.tolerance = 10
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
-        Task { await model.start() }
+
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        let isQuiet = atLogin || LaunchOptions.current.startsInBackground
+        if !isQuiet { openWindow() }
+        Task {
+            await model.start()
+            // Without an archive there is nothing to do in the background.
+            if isQuiet, model.phase == .setup { openWindow() }
+            await model.checkIfDue()
+        }
+    }
+
+    func show(_ section: AppModel.Section) {
+        if !model.lock.isLocked { model.section = section }
+        openWindow()
+    }
+
+    // MARK: The window
+
+    func openWindow() {
+        let window = window ?? makeWindow()
+        self.window = window
+        NSApp.setActivationPolicy(.regular)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        Task { await model.start(); await model.windowOpened() }
+    }
+
+    private func makeWindow() -> NSWindow {
+        let host = NSHostingController(rootView: RootView().environment(model).frame(minWidth: 1020, minHeight: 560))
+        host.sceneBridgingOptions = [.toolbars, .title]
+        host.sizingOptions = [.minSize]
+        let window = NSWindow(contentViewController: host)
+        window.title = "Contacts Archiver"
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false // macOS would save a picture of the contacts
+        window.acceptsMouseMovedEvents = true // moving over the window counts as using it
+        window.delegate = self
+        window.setContentSize(NSSize(width: 1200, height: 820))
+        window.center()
+        window.setFrameAutosaveName("main")
+        return window
+    }
+
+    /// Closing the window leaves only the menu bar item. Checks go on.
+    func windowWillClose(_ notification: Notification) {
+        model.windowClosed()
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    /// By default an open sheet refuses to let the app quit, which also blocks a restart.
+    func windowWillBeginSheet(_ notification: Notification) {
+        Task { window?.attachedSheet?.preventsApplicationTerminationWhenModal = false }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openWindow()
+        return false
     }
 
     @objc private func didLeaveMac() { model.lock.handle(.leftMac) }
@@ -104,90 +175,8 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { model.lock.handle(.windowClosed) }
         // Also reachable from setup, on a new Mac.
         .sheet(item: Bindable(model).restore) { RestoreView(restore: $0) }
     }
 }
 
-struct MainView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if model.section == .backup {
-            NavigationSplitView { SidebarView().navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260) } detail: { BackupView() }
-        } else { ContactsView() }
-    }
-}
-
-private struct ContactsView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        NavigationSplitView {
-            SidebarView().navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
-        } content: {
-            Group { if model.section == .recent { RecentList() } else { PeopleList() } }
-                .navigationSplitViewColumnWidth(min: 250, ideal: 290, max: 420)
-        } detail: {
-            if let detail = model.detail { PersonView(detail: detail).id(detail.person.id) } else {
-                ContentUnavailableView("No contact selected", systemImage: "person.crop.circle", description: Text("Choose a contact to see how its card changed."))
-            }
-        }
-        .searchable(text: $model.query, prompt: "Names, numbers, old values")
-        .task(id: model.query) {
-            if !model.query.isEmpty, model.section == .recent { model.section = .contacts }
-            await model.search()
-        }
-        .navigationTitle(model.section.rawValue)
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button { Task { await model.check() } } label: {
-                    if model.isChecking { ProgressView().controlSize(.small) } else { Label("Check Now", systemImage: "arrow.clockwise") }
-                }
-                .disabled(model.isChecking).help("Look for changes in Contacts now")
-                Button("Lock", systemImage: "lock") { model.lock.lockNow() }.help("Lock the archive")
-            }
-        }
-        .alert("That did not work", isPresented: $model.actionProblem.isPresent) {} message: { Text(model.actionProblem ?? "") }
-    }
-}
-
-extension Optional {
-    var isPresent: Bool {
-        get { self != nil }
-        set { if !newValue { self = nil } }
-    }
-}
-
-struct SidebarView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        List(selection: Binding { model.section } set: { if let s = $0 { model.section = s } }) {
-            ForEach(AppModel.Section.allCases) { s in
-                Label(s.rawValue, systemImage: s.symbol).badge(s == .deleted ? model.deletedCount : 0).tag(s)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { CheckStatusView() }
-    }
-}
-
-private struct CheckStatusView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Divider().padding(.bottom, 6)
-            if model.isDemo { Text("Made-up contacts").fontWeight(.semibold).foregroundStyle(Palette.warningText) }
-            Text("Last good check").fontWeight(.semibold)
-            Text(model.status?.lastGoodCheck.map(Format.moment) ?? "None yet")
-            if let start = model.status?.historyStart { Text("History starts \(Format.date(start))").foregroundStyle(.secondary) }
-            if let advice = model.backup.advice { Text(advice).foregroundStyle(Palette.warningText).lineLimit(3) }
-            if let text = model.problem ?? model.status?.lastNote { Text(text).foregroundStyle(Palette.warningText).lineLimit(8).help(text).padding(.top, 4) }
-        }
-        .font(.callout).padding(.horizontal, 16).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading)
-    }
-}

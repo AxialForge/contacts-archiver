@@ -14,6 +14,13 @@ extension Date { init(ms: Int64) { self.init(timeIntervalSince1970: Double(ms) /
 enum Format {
     static func date(_ d: Date) -> String { date(Int64(d.timeIntervalSince1970 * 1000)) }
     static func moment(_ d: Date) -> String { moment(Int64(d.timeIntervalSince1970 * 1000)) }
+    /// "9:32 PM" today, "Fri" this week, then a date.
+    static func brief(_ ms: Int64) -> String {
+        let d = Date(ms: ms), age = Date().timeIntervalSince(d)
+        if Calendar.current.isDateInToday(d) { return d.formatted(date: .omitted, time: .shortened) }
+        if age > 0, age < 6 * 86_400 { return d.formatted(.dateTime.weekday(.abbreviated)) }
+        return d.formatted(date: .numeric, time: .omitted)
+    }
     static func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }
 
     /// "Mar 3" this year, with the year otherwise.
@@ -49,7 +56,7 @@ struct Badge: View {
 /// The photo, or initials.
 struct Avatar: View {
     let name: String, isCompany: Bool, photo: String?
-    var size: CGFloat
+    var size: CGFloat = 34
     @Environment(AppModel.self) private var model
     @State private var image: CGImage?
 

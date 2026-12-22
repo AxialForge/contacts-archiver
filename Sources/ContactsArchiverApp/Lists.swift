@@ -1,50 +1,79 @@
 import ContactsCore
 import SwiftUI
 
-struct PeopleList: View {
+/// The list beside the chosen contact, for Contacts and Deleted.
+struct PeopleView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
         let wantsDeleted = model.section == .deleted
-        // A search looks everywhere, so an old number also finds someone who was deleted.
         let people = model.library.people.filter { ($0.state == .deleted) == wantsDeleted }
+        // A search looks everywhere, so an old number also finds someone who was deleted.
         let rows = model.hits ?? (wantsDeleted ? people.sorted { $0.since > $1.since } : people).map { Archive.Hit(person: $0, oldValue: nil) }
-        List(selection: $model.selection) {
-            ForEach(rows) { PersonRow(hit: $0, showsState: model.hits != nil || !wantsDeleted).tag($0.id) }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) { if !model.missing.isEmpty { MissingBanner(count: model.missing.count) } }
-        .overlay {
-            if model.hits?.isEmpty == true { ContentUnavailableView.search(text: model.query) } else if rows.isEmpty {
-                if wantsDeleted { ContentUnavailableView("Nothing deleted", systemImage: "person.crop.circle.badge.checkmark", description: Text("Contacts deleted after the first check stay here, with the date it was noticed.")) } else if model.isChecking { ProgressView() } else {
-                    ContentUnavailableView("No contacts yet", systemImage: "person.crop.circle", description: Text("They appear after the first check."))
-                }
+        HSplitView {
+            List(selection: $model.selection) {
+                ForEach(rows) { PersonRow(hit: $0, when: $0.person.state == .deleted ? $0.person.since : model.library.lastChange[$0.id], showsState: model.hits != nil || !wantsDeleted).tag($0.id) }
             }
+            .listStyle(.inset)
+            .safeAreaInset(edge: .top, spacing: 0) { if !wantsDeleted, !model.missing.isEmpty { MissingBanner(count: model.missing.count) } }
+            .overlay { if rows.isEmpty { EmptyList(wantsDeleted: wantsDeleted) } }
+            .frame(minWidth: 240, idealWidth: 290, maxWidth: 310)
+            PersonPane().frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .searchable(text: $model.query, prompt: "Names, numbers, old values")
+        .task(id: model.query) { await model.search() }
+        .navigationTitle(model.section.rawValue)
+        .navigationSubtitle(model.hits == nil ? Format.count(rows.count, "contact", "contacts") : "\(rows.count.formatted()) found")
+    }
+}
+
+private struct EmptyList: View {
+    let wantsDeleted: Bool
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.hits != nil { ContentUnavailableView.search(text: model.query) } else if wantsDeleted {
+            ContentUnavailableView("Nothing deleted", systemImage: "trash", description: Text("Contacts you delete stay here, with the date it was noticed."))
+        } else { ContentUnavailableView("Nothing archived yet", systemImage: "person.crop.circle", description: Text("Contacts appear after a check.")) }
+    }
+}
+
+struct PersonPane: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let detail = model.detail { PersonView(detail: detail).id(detail.person.id) } else {
+            ContentUnavailableView("No contact selected", systemImage: "person.crop.circle", description: Text("Choose one to see how its card changed."))
         }
     }
 }
 
 private struct PersonRow: View {
-    let hit: Archive.Hit, showsState: Bool
+    let hit: Archive.Hit
+    /// The last change, or the deletion.
+    let when: Int64?
+    let showsState: Bool
 
     var body: some View {
         let p = hit.person
         HStack(spacing: 10) {
-            Avatar(name: p.name, isCompany: p.isCompany, photo: p.photo, size: 32)
+            Avatar(name: p.name, isCompany: p.isCompany, photo: p.photo)
             VStack(alignment: .leading, spacing: 1) {
-                Text(p.name).lineLimit(1)
-                Group {
-                    if let old = hit.oldValue { Text("Used to have \(old)") }
-                    else if p.state == .deleted { Text("Deletion noticed \(Format.date(p.since))") }
-                    else { Text(p.subtitle) }
+                HStack(spacing: 6) {
+                    Text(p.name).fontWeight(.semibold)
+                    Spacer(minLength: 0)
+                    if let when { Text(Format.brief(when)).font(.caption).foregroundStyle(.secondary).layoutPriority(1).help(p.state == .deleted ? "Deletion noticed" : "Last change") }
                 }
-                .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(hit.oldValue.map { "Used to have \($0)" } ?? (p.subtitle.isEmpty ? "No details" : p.subtitle)).font(.callout).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    if showsState { StateBadge(state: p.state) }
+                }
             }
-            Spacer(minLength: 4)
-            if showsState { StateBadge(state: p.state) }
+            .lineLimit(1)
         }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, 3).accessibilityElement(children: .combine)
     }
 }
 
@@ -66,40 +95,59 @@ private struct MissingBanner: View {
     @State private var isAsking = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("\(count) \(count == 1 ? "contact is" : "contacts are") missing").fontWeight(.semibold)
-            Text("So many at once is often a sync problem. They are not marked as deleted. If they come back, nothing happens.").foregroundStyle(.secondary)
-            Button("They were deleted…") { isAsking = true }
+        VStack(alignment: .leading, spacing: 6) {
+            Label("\(Format.count(count, "contact is", "contacts are")) missing", systemImage: "person.crop.circle.badge.questionmark").fontWeight(.medium)
+            Text("Often a sync problem, so they are not marked as deleted. If they come back, nothing happens.").foregroundStyle(.secondary)
+            Button("They Were Deleted…") { isAsking = true }
         }
-        .font(.callout).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Palette.warning, in: .rect(cornerRadius: 8)).padding(8).background(.background)
-        .confirmationDialog("Mark \(count) contacts as deleted?", isPresented: $isAsking) {
-            Button("Mark as deleted") { Task { await model.confirmMissing() } }
-            Button("Keep waiting", role: .cancel) {}
+        .font(.callout).padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading).background(Palette.warning).background(.background)
+        .confirmationDialog("Mark \(Format.count(count, "contact", "contacts")) as deleted?", isPresented: $isAsking) {
+            Button("Mark as Deleted") { Task { await model.confirmMissing() } }
+            Button("Keep Waiting", role: .cancel) {}
         } message: { Text("Look in Contacts first. Their cards and history stay in the archive either way.") }
     }
 }
 
-struct RecentList: View {
+struct RecentView: View {
     @Environment(AppModel.self) private var model
     @State private var chosen: Int64?
 
     var body: some View {
-        List(selection: $chosen) {
-            ForEach(model.library.recent) { r in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(r.name).fontWeight(.semibold).lineLimit(1)
-                        Spacer()
-                        Text(Format.date(r.at)).font(.callout).foregroundStyle(.secondary)
-                    }
-                    ForEach(r.lines, id: \.self) { Text($0).font(.callout).foregroundStyle(.secondary).lineLimit(3) }
+        let recent = model.library.recent
+        HSplitView {
+            List(selection: $chosen) { ForEach(recent) { RecentRow(recent: $0, lines: 3).padding(.vertical, 3).tag($0.id) } }
+                .listStyle(.inset)
+                .overlay { if recent.isEmpty { ContentUnavailableView("No changes yet", systemImage: "clock.arrow.circlepath", description: Text("History starts at the first check.")) } }
+                .frame(minWidth: 240, idealWidth: 290, maxWidth: 310)
+            Group {
+                if chosen != nil { PersonPane() } else { ContentUnavailableView("No change selected", systemImage: "clock.arrow.circlepath", description: Text("Choose one to see the card as it was.")) }
+            }
+            .frame(minWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onChange(of: chosen) { if let r = recent.first(where: { $0.id == chosen }) { (model.selection, model.chosenEntry) = (r.person, r.id) } }
+        .navigationTitle("Recent Changes").navigationSubtitle(Format.count(recent.count, "change", "changes"))
+    }
+}
+
+struct RecentRow: View {
+    let recent: Archive.Recent, lines: Int
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let p = model.library.people.first { $0.id == recent.person }
+        HStack(alignment: lines == 1 ? .center : .top, spacing: 10) {
+            Avatar(name: recent.name, isCompany: p?.isCompany ?? false, photo: p?.photo)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text(recent.name).fontWeight(.semibold).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(Format.brief(recent.at)).font(.caption).foregroundStyle(.secondary).layoutPriority(1)
                 }
-                .padding(.vertical, 3).tag(r.id)
+                if lines == 1 { Text(recent.lines.joined(separator: ". ")).font(.callout).foregroundStyle(.secondary).lineLimit(1) } else {
+                    ForEach(recent.lines, id: \.self) { Text($0).font(.callout).foregroundStyle(.secondary).lineLimit(lines) }
+                }
             }
         }
-        .onChange(of: chosen) { if let r = model.library.recent.first(where: { $0.id == chosen }) { (model.selection, model.chosenEntry) = (r.person, r.id) } }
-        .overlay {
-            if model.library.recent.isEmpty { ContentUnavailableView("No changes yet", systemImage: "clock", description: Text("History starts at the first check. Changes appear here from then on.")) }
-        }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -5,9 +5,12 @@ import Foundation
 /// Contacts, the Keychain, or the settings of the real app.
 struct LaunchOptions: Sendable {
     let demo: URL?
+    /// Starts with only the menu bar item, as at login.
+    let startsInBackground: Bool
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
     init(arguments: [String]) {
+        startsInBackground = arguments.contains("--background")
         let i = arguments.firstIndex(of: "--demo")
         demo = i.flatMap { $0 + 1 < arguments.count ? URL(fileURLWithPath: arguments[$0 + 1]) : nil }
         // A mistyped demo must not quietly open the real archive.

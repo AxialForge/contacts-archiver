@@ -7,6 +7,9 @@ import ImageIO
 struct Library: Equatable, Sendable {
     var people: [Archive.Person] = []
     var recent: [Archive.Recent] = []
+    var runs: [Archive.Run] = []
+    /// When each person last changed, for those that did.
+    var lastChange: [Int64: Int64] = [:]
 }
 
 /// Database reads, off the main thread. An `Archive` belongs to one thread at a time; the actor sees to that.
@@ -16,7 +19,11 @@ actor ArchiveReader {
     init(_ archive: Archive) { self.archive = archive }
     nonisolated var archiveID: String { archive.id }
 
-    func library() throws -> Library { Library(people: try archive.people(), recent: try archive.recent()) }
+    func library() throws -> Library {
+        var out = Library(people: try archive.people(), recent: try archive.recent(), runs: try archive.runs(limit: 8))
+        for r in out.recent { out.lastChange[r.person] = max(r.at, out.lastChange[r.person] ?? 0) }
+        return out
+    }
     func status() throws -> (Archive.Status, Archive.Run?) { (try archive.status(), try archive.lastRun()) }
     func detail(of person: Int64) throws -> Archive.Detail? { try archive.detail(of: person) }
     func search(_ text: String) throws -> [Archive.Hit] { try archive.search(text) }

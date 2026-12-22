@@ -54,22 +54,28 @@ extension Archive {
         public let lastGoodCheck: Int64?
         public let lastNote: String?
         public let missing: Int
-        public init(historyStart: Int64?, lastGoodCheck: Int64?, lastNote: String?, missing: Int) {
-            (self.historyStart, self.lastGoodCheck, self.lastNote, self.missing) = (historyStart, lastGoodCheck, lastNote, missing)
-        }
+        /// Versions after the first one of each card.
+        public let earlierVersions: Int
+        public let photos: Int
     }
 
-    public struct Run: Equatable, Sendable { public let startedAt: Int64, status: String, note: String? }
+    public struct Run: Identifiable, Equatable, Sendable { public let id: Int64, trigger: String, startedAt: Int64, status: String, note: String?, added: Int, changed: Int, deleted: Int, returned: Int }
 
-    public func lastRun() throws -> Run? {
-        try db.first("SELECT started_at, status, note FROM run ORDER BY id DESC LIMIT 1") { Run(startedAt: $0.int(0), status: $0.text(1) ?? "", note: $0.text(2)) }
+    public func lastRun() throws -> Run? { try runs(limit: 1).first }
+
+    /// Newest first.
+    public func runs(limit: Int) throws -> [Run] {
+        try db.rows("SELECT id, trigger, started_at, status, note, added, changed, deleted, returned FROM run ORDER BY id DESC LIMIT ?", [.int(Int64(limit))]) {
+            Run(id: $0.int(0), trigger: $0.text(1) ?? "", startedAt: $0.int(2), status: $0.text(3) ?? "", note: $0.text(4), added: Int($0.int(5)), changed: Int($0.int(6)), deleted: Int($0.int(7)), returned: Int($0.int(8)))
+        }
     }
 
     public func status() throws -> Status {
         Status(historyStart: try db.first("SELECT MIN(at) FROM event") { $0.optionalInt(0) } ?? nil,
                lastGoodCheck: try db.first("SELECT MAX(started_at) FROM run WHERE status = 'ok'") { $0.optionalInt(0) } ?? nil,
                lastNote: try lastRun()?.note,
-               missing: Int(try db.integer("SELECT COUNT(DISTINCT person_id) FROM card WHERE state = 'missing'")))
+               missing: Int(try db.integer("SELECT COUNT(DISTINCT person_id) FROM card WHERE state = 'missing'")),
+               earlierVersions: Int(try db.integer("SELECT COUNT(*) FROM event WHERE kind = 'changed'")), photos: try db.photos().count)
     }
 
     // MARK: Lists

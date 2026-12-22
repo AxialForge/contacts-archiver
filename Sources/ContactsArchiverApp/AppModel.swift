@@ -8,22 +8,26 @@ import UniformTypeIdentifiers
 final class AppModel {
     enum Phase: Equatable { case starting, setup, recovery(String), needsKey, failed(String), ready }
     enum Section: String, CaseIterable, Identifiable {
-        case contacts = "Contacts", deleted = "Deleted", recent = "Recent changes", backup = "Backup"
+        case home = "Home", contacts = "Contacts", deleted = "Deleted", recent = "Recent Changes", backup = "Backup", settings = "Settings"
         var id: Self { self }
         var symbol: String {
             switch self {
+            case .home: "house"
             case .contacts: "person.crop.circle"
-            case .deleted: "person.crop.circle.badge.xmark"
+            case .deleted: "trash"
             case .recent: "clock.arrow.circlepath"
             case .backup: "externaldrive.badge.timemachine"
+            case .settings: "gearshape"
             }
         }
     }
 
     private(set) var phase = Phase.starting
-    var section = Section.contacts
+    var section = Section.home
     private(set) var library = Library()
     private(set) var status: Archive.Status?
+    private(set) var lastRun: Archive.Run?
+    let settings = AppSettings(options: LaunchOptions.current)
     private(set) var isChecking = false
     private(set) var problem: String?
     var actionProblem: String?
@@ -41,9 +45,10 @@ final class AppModel {
 
     @ObservationIgnored private let options = LaunchOptions.current
     @ObservationIgnored private(set) var reader: ArchiveReader?
-    @ObservationIgnored private var lastAttempt: CheckSchedule.Attempt?
+    private var lastAttempt: CheckSchedule.Attempt?
+    @ObservationIgnored private var isWindowOpen = false
+    @ObservationIgnored private var starting: Task<Void, Never>?
     @ObservationIgnored private var changeWait: Task<Void, Never>?
-    @ObservationIgnored private let schedule = CheckSchedule(interval: 15 * 60)
     private(set) var folder = LaunchOptions.current.archiveFolder
     var archiveID: String? { reader?.archiveID }
     var isDemo: Bool { options.demo != nil }
@@ -61,12 +66,29 @@ final class AppModel {
 
     // MARK: Opening and setting up
 
+    /// Safe to call from anywhere, any number of times.
     func start() async {
-        guard phase == .starting else { return }
+        if starting == nil { starting = Task { await openOrSetUp() } }
+        await starting?.value
+    }
+
+    private func openOrSetUp() async {
         if Archive.exists(at: folder) { await open() }
         else if options.hasRememberedFolder { phase = .failed("There is no archive in \(folder.path).") }
         else { phase = .setup }
-        await checkIfDue()
+    }
+
+    /// Contacts are only read into memory while there is an unlocked window to show them in.
+    func windowOpened() async {
+        isWindowOpen = true
+        if phase == .ready { await refresh() }
+    }
+
+    func windowClosed() {
+        isWindowOpen = false
+        lock.cancel()
+        lock.handle(.windowClosed)
+        if !lock.isLocked { forgetContent() }
     }
 
     private func open() async {
@@ -88,6 +110,8 @@ final class AppModel {
     func recoveryKeySaved() async {
         lock.openWithoutAsking() // a new, empty archive, and its maker is here
         await open()
+        // On by default, as the setup screen says. Settings turns it off.
+        LoginItem.set(true)
         await check(trigger: "first")
     }
 
@@ -132,8 +156,9 @@ final class AppModel {
                 if try options.keyStore(id).load() == nil { try options.keyStore(id).save(typedKey) }
             }
         } catch { return "\(error)" }
+        if phase == .setup { LoginItem.set(true) } // as setting up a new archive does
         forgetContent()
-        (reader, status, lastAttempt, problem) = (nil, nil, nil, nil)
+        (reader, status, lastRun, lastAttempt, problem) = (nil, nil, nil, nil, nil)
         folder = restored
         options.remember(folder: restored)
         phase = .starting
@@ -146,16 +171,16 @@ final class AppModel {
 
     func refresh() async {
         guard let reader else { return }
-        if !lock.isLocked {
+        if !lock.isLocked, isWindowOpen {
             do {
                 let fresh = try await reader.library()
-                // It may have locked while reading.
-                if !lock.isLocked { library = fresh }
+                // It may have locked or closed while reading.
+                if !lock.isLocked, isWindowOpen { library = fresh }
             } catch { problem = "\(error)" }
             if hits != nil { await search() }
             await loadDetail()
         }
-        status = try? await reader.status().0
+        if let (status, run) = try? await reader.status() { (self.status, lastRun) = (status, run) }
     }
 
     private func loadDetail() async {
@@ -172,22 +197,32 @@ final class AppModel {
         if !Task.isCancelled, !lock.isLocked { hits = found }
     }
 
+    /// From another screen: shows the person, at one point in the timeline if given.
+    func show(_ person: Int64, at entry: Int64? = nil) {
+        query = ""
+        hits = nil
+        section = library.people.first { $0.id == person }?.state == .deleted ? .deleted : .contacts
+        selection = person
+        chosenEntry = entry
+    }
+
     func photo(_ sha: String) async -> CGImage? { lock.isLocked ? nil : await reader?.photo(sha) }
 
     // MARK: Checking
 
     /// macOS sends this in bursts while contacts sync.
     private func contactsChanged() {
+        guard !settings.isPaused, settings.interval != .never else { return }
         changeWait?.cancel()
         changeWait = Task {
             guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
-            await check(trigger: "change")
+            if !settings.isPaused { await check(trigger: "change") }
         }
     }
 
     /// At launch, on wake and by the timer.
     func checkIfDue() async {
-        if schedule.isDue(after: lastAttempt, now: Date()) { await check(trigger: "timer") }
+        if settings.schedule.isDue(after: lastAttempt, now: Date()) { await check(trigger: "timer") }
         // After the check, so a backup has the latest.
         if phase == .ready, !isChecking { await backup.runIfDue(folder: folder) }
     }
@@ -209,6 +244,37 @@ final class AppModel {
             if error as? ArchiveError != .alreadyRunning { problem = "\(error)" }
         }
         await refresh()
+    }
+
+    // MARK: Words for the menu bar
+
+    var needsAttention: Bool {
+        if problem != nil || backup.needsAttention || (status?.missing ?? 0) > 0 { return true }
+        switch phase {
+        case .failed, .needsKey: return true
+        default: return false
+        }
+    }
+
+    func nextCheckText(now: Date) -> String {
+        if isChecking { return "running now" }
+        if settings.isPaused { return "paused" }
+        guard let next = settings.schedule.next(after: lastAttempt, now: now) else { return "when you ask" }
+        let minutes = Int((next.timeIntervalSince(now) / 60).rounded(.up))
+        if minutes <= 0 { return "in a moment" }
+        return minutes < 60 ? "in \(minutes) min" : "in \(Int((Double(minutes) / 60).rounded())) hr"
+    }
+
+    var lastCheckText: String {
+        guard let run = lastRun else { return "None yet" }
+        switch run.status {
+        case "ok":
+            let parts = [(run.added, "new"), (run.changed, "changed"), (run.deleted, "deleted"), (run.returned, "back")].filter { $0.0 > 0 }.map { "\($0.0.formatted()) \($0.1)" }
+            return parts.isEmpty ? "Nothing new" : parts.joined(separator: ", ")
+        case "empty": return "No contacts found"
+        case "running": return isChecking ? "Running" : "Interrupted"
+        default: return run.status.capitalized
+        }
     }
 
     func confirmMissing() async {

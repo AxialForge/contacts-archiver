@@ -38,9 +38,12 @@ swift run make-demo demo
 DEV=1 ./build-app.sh
 open -n "build/Contacts Archiver Dev.app" --args --demo "$PWD/demo"
 ```
-With `--demo` the app never touches the real Contacts, the Keychain or the real app's settings, and unlocking asks for nothing. `make-demo demo edit` (or `missing`, `empty`, `noaccount`, `back`) changes the made-up address book.
+Add `--background` to start without a window, as at login. With `--demo` the app never touches the real Contacts, the Keychain or the real app's settings, and unlocking asks for nothing. `make-demo demo edit` (or `missing`, `empty`, `noaccount`, `back`) changes the made-up address book.
 
 ## For contributors
+- The look follows Message Archiver and Voicemail Archiver: Home with tiles and "Worth a look", a sectioned sidebar, a list beside a detail pane, settings in the window.
+- The menu bar panel is not locked, so it never shows a name or number.
+- Keep the text at the bottom of the sidebar short. Long text there pushes the window's content out of view.
 - Never commit real contacts, an archive, a key or a screenshot of them.
 - Tests must never open `CNContactStore`: macOS would ask for permission.
 - Once a version is released, never edit `schema1`. Add a step and raise `schemaVersion`.

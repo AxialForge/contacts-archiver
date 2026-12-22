@@ -85,13 +85,14 @@ final class BackupModel {
     }
 
     var isRunning: Bool { running != nil }
+    var needsAttention: Bool { destinations.contains { $0.isLate(Date()) || $0.problem != nil } }
     /// For the sidebar. Nil if all is well.
     var advice: String? {
-        if destinations.isEmpty { return "No backup yet. See Backup." }
+        if destinations.isEmpty { return "Your archive has no backup" }
         if let late = destinations.first(where: { $0.isLate(Date()) }) {
-            return late.lastSuccess.map { "No backup to \(late.name) since \(Format.date($0))." } ?? "\(late.name) has no backup yet."
+            return late.lastSuccess.map { "No backup to \(late.name) since \(Format.date($0))" } ?? "\(late.name) has no backup yet"
         }
-        return destinations.first { $0.problem != nil }.map { "The last backup to \($0.name) failed. See Backup." }
+        return destinations.first { $0.problem != nil }.map { "The last backup to \($0.name) failed" }
     }
 
     static var iCloudDrive: URL? {
