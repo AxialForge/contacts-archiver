@@ -4,7 +4,7 @@
 
 Contacts Archiver keeps a **permanent, encrypted history of your Mac's contacts**. When a number changes or a contact disappears, the old card is still there, with the date the change was noticed. Everything stays on your Mac.
 
-**[Download the latest version](https://github.com/AxialForge/contacts-archiver/releases/latest/download/ContactsArchiver.dmg)** · [Guide](docs/Guide.md) · [Privacy](docs/Privacy.md) · [Releases](https://github.com/AxialForge/contacts-archiver/releases)
+**[Download the latest version](https://github.com/AxialForge/contacts-archiver/releases/latest/download/ContactsArchiver.dmg)** · [Website](https://axialforge.github.io/contacts-archiver/) · [Guide](docs/Guide.md) · [Privacy](docs/Privacy.md) · [Releases](https://github.com/AxialForge/contacts-archiver/releases)
 
 ![A contact with its timeline](docs/images/contact.jpg)
 
