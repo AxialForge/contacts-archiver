@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts Archiver: a history for your address book</title>
+<meta name="description" content="A free Mac app that keeps a permanent, encrypted history of your contacts: old numbers, old addresses and deleted cards. Everything stays on your Mac.">
+<meta property="og:title" content="Contacts Archiver: a history for your address book">
+<meta property="og:description" content="A free Mac app that keeps a permanent, encrypted history of your contacts: old numbers, old addresses and deleted cards. Everything stays on your Mac.">
+<meta property="og:image" content="https://axialforge.github.io/contacts-archiver/images/contact.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="images/favicon-64.png" type="image/png">
+<link rel="stylesheet" href="assets/site.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="./"><img src="images/icon.png" alt="">Contacts Archiver</a>
+    <nav aria-label="Site">
+      <a href="#try">Try it</a>
+      <a href="#features">Features</a>
+      <a href="#how" class="opt">How it works</a>
+      <a href="#install">Install</a>
+      <a href="guide.html">Guide</a>
+      <a href="privacy.html" class="opt">Privacy</a>
+      <a href="releases.html">Releases</a>
+      <a href="https://github.com/AxialForge/contacts-archiver" class="opt">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="in">
+    <div>
+      <img class="appicon" src="images/icon.png" alt="Contacts Archiver icon">
+      <h1>The number they used to have.</h1>
+      <p class="lede">Contacts Archiver keeps a permanent, encrypted history of your Mac's contacts. When a number changes or a contact disappears, the old card is still there, with the date the change was noticed.</p>
+      <div class="cta">
+        <a class="btn pri" href="https://github.com/AxialForge/contacts-archiver/releases/latest/download/ContactsArchiver.dmg">Download 0.5.0 beta</a>
+        <a class="btn ghost" href="#try">Try it on this page</a>
+      </div>
+      <p class="meta">Free and open source. macOS 14.4 or later. 3.9 MB. <a href="releases.html">All versions</a></p>
+    </div>
+    <img class="shot" src="images/contact.jpg" width="1180" height="760" alt="Contacts Archiver showing one contact with a timeline of changes next to the full card">
+  </div>
+</section>
+
+<div class="beta"><div class="in"><p><strong>This is a beta.</strong> It has been used on one person's real contacts so far, and only for a short time. Keep a backup.</p></div></div>
+
+<section class="band alt" id="try">
+  <div class="in">
+    <h2>Go back in time on one card</h2>
+    <p class="lede">Pick a change to see the whole card as it was that day. Or search for a number she no longer has.</p>
+    <div class="demo">
+      <div class="bar"><input class="find" type="search" placeholder="Names, numbers, old values" aria-label="Search this card, old values too"><button class="act" type="button" id="old">Search an old number</button></div>
+      <p class="found" aria-live="polite"></p>
+      <div class="two"><div><h3>Anna Summers, all changes</h3><div class="tl"></div></div>
+      <div><svg class="pic" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="28"/><path d="M28 13a9 9 0 110 18 9 9 0 010-18zM12 50c1-10 8-15 16-15s15 5 16 15a28 28 0 01-32 0z" fill="#5b2449"/></svg><h3 id="when">The card now</h3><dl class="fields"></dl></div></div>
+    </div>
+    <p class="cap">Highlighted values are the ones that changed on that date.</p>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="in">
+    <h2>What it does</h2>
+    <p class="lede">It works from the menu bar. You open it when you need something that is gone.</p>
+
+    <div class="feature">
+      <div class="text"><h3>Changes in plain words</h3><p>“Mobile number changed from … to …”, newest first, with the full card for every point in time. Copy any old value, or save an old card as a vCard file.</p><p>Someone who is in both iCloud and Google is one person here, with a card for each account.</p></div>
+      <img class="crop" src="images/timeline.jpg" alt="A timeline with a new photo, job title, address, last name and mobile number, next to the current card" loading="lazy">
+    </div>
+    <div class="feature flip">
+      <div class="text"><h3>What changed lately, at a glance</h3><p>Home shows the newest changes, who was deleted, and whether a backup is due. Every check is listed with what it found.</p></div>
+      <img class="crop" src="images/home-changes.jpg" alt="Home, with counts of contacts and changes, and a list of recent changes" loading="lazy">
+    </div>
+    <div class="grid g3">
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><h3>Finds people by old values</h3><p>Search for a number someone no longer has, and you still find them.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg><h3>Deleted contacts stay</h3><p>With the date the deletion was noticed.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg><h3>Export as vCard</h3><p>All contacts, the deleted ones, or everyone, in files that any address book can read.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><h3>Checks soon after a change</h3><p>Also every 15 minutes, after sleep and at login.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l1.500 2h-15zM10 21h4"/></svg><h3>Reminds you</h3><p>If no check has run for 3 days, or a backup is 3 days late.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><h3>Locked with Touch ID</h3><p>Or your Mac password. The menu bar never shows a name or number.</p></div>
+    </div>
+    <p class="cap">The people and contents in every picture and demo on this site are made up.</p>
+  </div>
+</section>
+
+<section class="band alt" id="missing">
+  <div class="in">
+    <h2>Careful when many vanish at once</h2>
+    <p class="lede">Sync goes wrong sometimes, and a whole address book can disappear for an hour. Move the slider to see how the app reacts, with 62 contacts in one account.</p>
+    <div class="demo"><div class="player"><label for="gone">Contacts that disappeared between two checks</label><input class="slide" id="gone" type="range" min="1" max="62" value="2"><p id="goneres" aria-live="polite" style="font-size:18px;margin:12px 0 0"></p></div></div>
+    <div class="grid g3" style="margin-top:20px"><div class="card"><h3>Deleted</h3><p>One or a few are gone. They stay in the archive for good.</p></div><div class="card"><h3>Missing</h3><p>Many are gone. If they come back, nothing happens. If you did delete them, you confirm it with one click.</p></div><div class="card"><h3>Account off</h3><p>Their account is not on this Mac right now. Add it again, and their history goes on.</p></div></div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="in">
+    <h2>How it works</h2>
+    <p class="lede">Your contacts take one path. No step on it goes through the author or a server of theirs.</p>
+    <div class="path"><div class="st"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg><b>Contacts</b><p>Cards and photos from every account on this Mac, with the normal Contacts permission. It never changes them.</p></div><div class="ar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div><div class="st"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>A check</b><p>It compares every card with the last version it knows, and saves a new version only if something really changed.</p></div><div class="ar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div><div class="st main"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="30" rx="4" fill="#e3a657"/><rect x="6" y="18" width="52" height="13" rx="4" fill="#f7d398"/><rect x="25" y="37" width="14" height="5" rx="2.5" fill="#8f5d1f"/></svg><b>Your archive</b><p>An encrypted database with every version, and each photo encrypted and stored once.</p></div><div class="ar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div><div class="st"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13l2.5-8h9L19 13M7 16.5h.01M11 16.5h6"/></svg><b>Your backups</b><p>An encrypted copy on a drive, a network share or iCloud Drive. Your recovery key opens it.</p></div></div>
+    <h3>What it promises</h3>
+    <p class="mute">Each of these is checked by an automatic test, on made-up data.</p>
+    <ul class="prom"><li>Order, spacing, number formatting or a photo saved again make no new version.</li><li>No permission, or an empty answer, changes nothing.</li><li>Many contacts gone at once are missing, not deleted, until you confirm.</li><li>Each account's card has its own history.</li><li>A photo is stored once.</li><li>A crash loses nothing. Each check is saved completely or not at all.</li><li>History cannot be deleted or changed. The database itself refuses.</li></ul>
+    <p><a href="https://github.com/AxialForge/contacts-archiver/blob/main/docs/Architecture.md">How it works inside, for developers</a></p>
+  </div>
+</section>
+
+<section class="band alt" id="backups">
+  <div class="in">
+    <h2>Backups that go back a year</h2>
+    <p class="lede">Each backup is a restore point. Newer ones are kept close together, older ones further apart.</p>
+    <div class="pts"><div class="row"><b>7 daily</b><div class="cells" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i></div></div><div class="row"><b>4 weekly</b><div class="cells" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i></div></div><div class="row"><b>12 monthly</b><div class="cells" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i><i style="--n:10"></i><i style="--n:11"></i></div></div></div>
+    <div class="grid g3">
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><h3>Encrypted before it leaves</h3><p>Everything in a backup is encrypted with your key. iCloud Drive or a shared drive only ever holds unreadable files.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><h3>You can prove it works</h3><p><strong>Verify</strong> reads the whole backup to prove it can be restored. A damaged photo is set aside, and the next backup copies it again.</p></div>
+      <div class="card"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg><h3>One key brings it back</h3><p>On a new Mac you need only the backup and your recovery key. Restoring makes a new folder and never changes an existing archive.</p></div>
+    </div>
+    <div class="note" role="note"><strong>Known problems in version 0.5.0</strong><ul><li>If the backup drive is unplugged during a restore, the restore can finish as if it worked, with photos left out. The last screen says how many. If it names any, restore again.</li><li>If a photo in the archive on your Mac is damaged and its size has changed, the next backup to a drive or share can replace the good copy in the backup.</li></ul><p>Keep backups in two places, and connect the drive before you start a restore.</p></div>
+  </div>
+</section>
+
+<section class="band" id="privacy">
+  <div class="in">
+    <h2>What stays private, and what does not</h2>
+    <p class="lede">No account, no analytics, no ads. The author never sees your data.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>What</th><th>Encrypted?</th><th>Good to know</th></tr></thead><tbody><tr><td>The archive</td><td class="yes">Yes</td><td>AES-256, for the database and every photo</td></tr><tr><td>Backups</td><td class="yes">Yes</td><td>File sizes, dates and the number of contacts and photos can be seen</td></tr><tr><td>Exports and saved cards</td><td class="no">No</td><td>Anyone who can open a vCard file can read it</td></tr><tr><td>Values you copy</td><td class="no">No</td><td>They are on the clipboard, where other apps can read them</td></tr><tr><td>Contacts itself</td><td class="no">No</td><td>The app does not change how Apple stores your contacts. FileVault protects them</td></tr></tbody></table></div>
+    <p><strong>Network:</strong> the app makes no connections of its own, unless you turn on the daily look for new versions. Then it asks GitHub for the latest version number, and never downloads or installs anything by itself.</p>
+    <p><a href="privacy.html">Everything it reads and stores</a></p>
+  </div>
+</section>
+
+<section class="band alt" id="install">
+  <div class="in">
+    <h2>Install it</h2>
+    <p class="lede">It asks for one permission: Contacts. It does not need Full Disk Access.</p>
+    <div class="note good" role="note"><strong>Signed and checked by Apple's notary service</strong><p>So it opens like any other app from the web. That is an automatic check for malware, not an App Store review.</p></div>
+    <div class="grid g2">
+      <div><h3>Download and open</h3><ol class="steps"><li><a href="https://github.com/AxialForge/contacts-archiver/releases/latest/download/ContactsArchiver.dmg">Download ContactsArchiver.dmg</a>.</li><li>Open it and drag <strong>Contacts Archiver</strong> to <strong>Applications</strong>.</li><li>Open it from Applications. macOS asks once if you want to open an app from the internet.</li></ol>
+        <p class="small mute">To check your download, compare its SHA-256 with the one on the <a href="releases.html">releases page</a>: <code>shasum -a 256 ~/Downloads/ContactsArchiver.dmg</code></p></div>
+      <div><h3>Set it up</h3><ol class="steps"><li>Allow access to Contacts. macOS asks once.</li><li>Start the archive. The first check runs right away, and history starts there.</li><li><strong>Save the recovery key somewhere other than this Mac.</strong> Nobody can recover it for you.</li><li>Add a backup place, then click <strong>Verify</strong>.</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="in">
+    <h2>Questions and limits</h2>
+    <p class="lede">What it cannot do matters as much as what it can.</p>
+    <div class="cols"><div><h3>What it cannot do</h3><ul><li>Know anything from before the first check</li><li>See a change that was undone between two checks, or while the app was not running</li><li>Archive the notes on cards, which Apple allows only with a special permission, or contact groups</li><li>Change Contacts. To bring a card back, save it as a vCard file and open that</li></ul></div><div><h3>What it needs</h3><ul><li>macOS 14.4 or later, on Apple silicon or Intel. So far it has been used on macOS 27 with Apple silicon</li><li>Permission to read Contacts</li></ul></div></div>
+    <div style="margin-top:26px"><details><summary>Is it on the Mac App Store?</summary><p>No. It is released here and on GitHub, free, with its source code public.</p></details><details><summary>Why is a date later than the real change?</summary><p>Dates are when the app noticed a change. If it was not running, that can be later.</p></details><details><summary>Can I bring a deleted contact back?</summary><p>Yes. Save the card as a vCard file and open it. Contacts then offers to add it.</p></details><details><summary>Will an export create duplicates?</summary><p>It can, if you open it on a Mac that already has these contacts.</p></details><details><summary>Is it really free?</summary><p>Yes. It is free and open source under the MIT licence. There is no paid version, account or advert.</p></details><details><summary>What if I lose the recovery key?</summary><p>As long as this Mac works, the app can show it again under Settings. If the Mac and the key are both gone, nobody can open the archive or its backups, and that includes the author.</p></details><details><summary>How do I remove it?</summary><p>Turn off <strong>Start at login</strong> in Settings, quit from the menu bar, and move the app to the Trash. Your archive and backups stay until you delete them. Without the key in your Keychain or your recovery key, nothing can open them again.</p></details></div>
+  </div>
+</section>
+
+<section class="band alt" id="more">
+  <div class="in">
+    <h2>The other archivers</h2>
+    <p class="lede">Three more apps that work the same way. Each keeps its own archive and its own key.</p>
+    <div class="sis"><a href="https://axialforge.github.io/message-archiver/"><img src="images/message.png" alt="" loading="lazy"><div><b>Message Archiver</b><span>Chats, photos and calls from Messages</span></div></a><a href="https://axialforge.github.io/voicemail-archiver/"><img src="images/voicemail.png" alt="" loading="lazy"><div><b>Voicemail Archiver</b><span>Recordings and transcripts from the Phone app</span></div></a><a href="https://axialforge.github.io/notes-archiver/"><img src="images/notes.png" alt="" loading="lazy"><div><b>Notes Archiver</b><span>Note history and Voice Memos</span></div></a></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="in">
+    <span>Contacts Archiver, MIT licence, © 2026 AxialForge</span>
+    <a href="https://axialforge.github.io/">All AxialForge apps</a>
+    <a href="releases.html">Releases</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/AxialForge/contacts-archiver">Source code</a>
+    <a href="https://github.com/AxialForge/contacts-archiver/issues">Report a problem</a>
+    <span>Not made by, or connected to, Apple. iCloud and Touch ID are trademarks of Apple Inc.</span>
+    <span>This site uses no cookies, trackers or outside fonts.</span>
+  </div>
+</footer>
+<script>
+(function(){
+  var F=["First name","Last name","Previous last name","Job title","Mobile number","Home address"];
+  var V=[
+    {d:"Dec 19",w:"Photo changed",v:["Anna","Summers","Winter","Head baker","(216) 555-0156","8 Harbor Street, Lakeview"],p:1},
+    {d:"Dec 2",w:"Job title changed from Baker to Head baker. Home address changed from 12 Orchard Lane to 8 Harbor Street",v:["Anna","Summers","Winter","Head baker","(216) 555-0156","8 Harbor Street, Lakeview"]},
+    {d:"Nov 7",w:"Last name changed from Winter to Summers. Previous last name added",v:["Anna","Summers","Winter","Baker","(216) 555-0156","12 Orchard Lane, Springfield"]},
+    {d:"Sep 23",w:"Mobile number changed from (216) 555-0142 to (216) 555-0156",v:["Anna","Winter","","Baker","(216) 555-0156","12 Orchard Lane, Springfield"]},
+    {d:"Aug 24",w:"In Contacts at the first check. History starts here",v:["Anna","Winter","","Baker","(216) 555-0142","12 Orchard Lane, Springfield"]}
+  ],cur=0;
+  var tl=document.querySelector(".tl"),f=document.querySelector(".fields"),h=document.getElementById("when"),pic=document.querySelector(".pic");
+  V.forEach(function(v,i){var b=document.createElement("button");b.type="button";b.textContent=v.w;var s=document.createElement("small");s.textContent=v.d;b.append(s);b.onclick=function(){cur=i;draw()};tl.append(b)});
+  function draw(){
+    [].forEach.call(tl.children,function(b,i){b.setAttribute("aria-pressed",i===cur)});
+    h.textContent=cur?"The card as it was on "+V[cur].d:"The card now";
+    pic.querySelector("circle").setAttribute("fill",V[cur].p?"#e79ac9":"#a9b0bb");
+    f.textContent="";
+    F.forEach(function(n,i){var x=V[cur].v[i];if(!x)return;var a=document.createElement("dt"),b=document.createElement("dd");a.textContent=n;b.textContent=x;if(V[cur+1]&&V[cur+1].v[i]!==x)b.className="ch";f.append(a,b)});
+  }
+  var q=document.querySelector(".find"),r=document.querySelector(".found");
+  function norm(s){return s.toLowerCase().replace(/[^a-z0-9]/g,"")}
+  function find(){
+    var s=norm(q.value);r.textContent="";if(s.length<2)return;
+    for(var i=0;i<V.length;i++)for(var k=0;k<F.length;k++)if(norm(V[i].v[k]).indexOf(s)>-1){
+      cur=i;draw();r.textContent=i?"Found Anna Summers. “"+V[i].v[k]+"” was the "+F[k].toLowerCase()+" until "+V[i-1].d+".":"Found Anna Summers. “"+V[i].v[k]+"” is on the card now.";return}
+    r.textContent="Nothing on this card, now or earlier. Try 0142, Orchard or Baker.";
+  }
+  q.oninput=find;document.getElementById("old").onclick=function(){q.value="555-0142";find()};draw();
+  var g=document.getElementById("gone"),o=document.getElementById("goneres"),all=62;
+  function gone(){var n=+g.value,many=n===all||n>=Math.max(10,Math.floor(all/5))||(n>=3&&n*2>all);
+    o.innerHTML="<b>"+n+(n===1?" contact is":" contacts are")+" gone.</b> "+(many?"That many at once is often a sync problem. They are marked <b>missing</b> until they return or you confirm.":"They are marked <b>deleted</b>, with today’s date, and stay in the archive.")}
+  g.oninput=gone;gone();
+})();
+</script>
+</body>
+</html>
